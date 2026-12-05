@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/rules/flux.dart';
+import '../core/theme/phase.dart';
 import 'db.dart';
 import 'repos.dart';
 import 'settings_repo.dart';
@@ -90,3 +91,10 @@ final fluxProvider = Provider<FluxInfo>((ref) {
 });
 
 final emergencyUsesProvider = StreamProvider<List<EmergencyUseRow>>((ref) => ref.watch(sessionsRepoProvider).watchEmergencyUses());
+
+/// True when planning screens (Today) use the night sky: after the evening start time.
+final planningNightProvider = Provider<bool>((ref) {
+  final now = ref.watch(minuteProvider).value ?? DateTime.now();
+  final settings = ref.watch(appSettingsProvider);
+  return planningPhaseAt(now, eveningStartMinute: settings.eveningStartMinute) == SkyPhase.night;
+});

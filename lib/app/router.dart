@@ -59,43 +59,47 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class _Shell extends StatelessWidget {
+class _Shell extends ConsumerWidget {
   const _Shell({required this.shell});
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        extendBody: true,
-        body: shell,
-        // Figma 3541:3966: a soft fade behind the nav so scrolled content never shows
-        // hard-edged under the pill and the island.
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [PColors.bg.withValues(alpha: 0), PColors.bg.withValues(alpha: 0.95), PColors.bg],
-              stops: const [0, 0.45, 1],
-            ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Today switches to a navy sheet at night; the fade must match whatever sits under it.
+    final fade = shell.currentIndex == 0 && ref.watch(planningNightProvider) ? PColors.nightSheet : PColors.bg;
+    return Scaffold(
+      extendBody: true,
+      body: shell,
+      // Figma 3541:3966: a soft fade behind the nav so scrolled content never shows
+      // hard-edged under the pill and the island.
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [fade.withValues(alpha: 0), fade.withValues(alpha: 0.95), fade],
+            stops: const [0, 0.45, 1],
           ),
-          child: SafeArea(
-            minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Padding(
-              padding: const EdgeInsets.only(top: 28),
-              child: PhoneColumn(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SessionMiniBar(),
-                    NavPill(
-                      index: shell.currentIndex,
-                      onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-                    ),
-                  ],
-                ),
+        ),
+        child: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 28),
+            child: PhoneColumn(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SessionMiniBar(),
+                  NavPill(
+                    index: shell.currentIndex,
+                    onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+                  ),
+                ],
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }

@@ -69,7 +69,8 @@ class _EveningScreenState extends ConsumerState<EveningScreen> {
                 const SizedBox(height: 12),
                 Semantics(
                   header: true,
-                  child: Text('How did today go?', style: PText.title1.copyWith(fontSize: 28, color: PColors.onNight), textAlign: TextAlign.center),
+                  child: Text('How did today go?',
+                      style: PText.title1.copyWith(fontSize: 28, color: PColors.onNight), textAlign: TextAlign.center),
                 ),
                 const SizedBox(height: 20),
                 Row(
@@ -130,7 +131,7 @@ class _EveningScreenState extends ConsumerState<EveningScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                PrimaryButton(
+                PrimaryButton.onNight(
                   label: 'Wrap up the day',
                   onPressed: () async {
                     await ref.read(sessionsRepoProvider).wrapDay(today, _note.text.trim().isEmpty ? null : _note.text.trim());

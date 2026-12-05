@@ -15,7 +15,15 @@ class PrimaryButton extends StatefulWidget {
     this.icon,
     this.height = PSpace.buttonHeight,
     this.expand = true,
+    this.textColor = PColors.onNight,
   });
+
+  /// White variant for night backgrounds, where the navy button would disappear.
+  const PrimaryButton.onNight({super.key, required this.label, required this.onPressed, this.icon, this.expand = true})
+      : color = PColors.card,
+        edge = PColors.nightEdge,
+        height = PSpace.buttonHeight,
+        textColor = PColors.navy;
 
   final String label;
   final VoidCallback? onPressed;
@@ -24,6 +32,7 @@ class PrimaryButton extends StatefulWidget {
   final Widget? icon;
   final double height;
   final bool expand;
+  final Color textColor;
 
   /// Red destructive variant (D7 delete).
   const PrimaryButton.danger({super.key, required this.label, required this.onPressed})
@@ -31,7 +40,8 @@ class PrimaryButton extends StatefulWidget {
         edge = const Color(0xFF6E1212),
         icon = null,
         height = PSpace.buttonHeight,
-        expand = true;
+        expand = true,
+        textColor = PColors.onNight;
 
   @override
   State<PrimaryButton> createState() => _PrimaryButtonState();
@@ -45,7 +55,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
     final enabled = widget.onPressed != null;
     final edgeH = _down ? 1.0 : 4.0;
     final fill = enabled ? widget.color : PColors.line;
-    final textColor = enabled ? PColors.onNight : PColors.sub;
+    final textColor = enabled ? widget.textColor : PColors.sub;
     final content = Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,

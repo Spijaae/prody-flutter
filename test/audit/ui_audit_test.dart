@@ -56,7 +56,11 @@ Future<String> _seed(AppDb db, ProviderContainer c) async {
   final tasks = c.read(tasksRepoProvider);
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  final t1 = await tasks.add(title: 'Design System audit for the new onboarding flow', priority: 1, startAt: today.add(const Duration(hours: 15)), durationMin: 45);
+  final t1 = await tasks.add(
+      title: 'Design System audit for the new onboarding flow',
+      priority: 1,
+      startAt: today.add(const Duration(hours: 15)),
+      durationMin: 45);
   await tasks.addStep(t1, 'Audit colour tokens');
   await tasks.addStep(t1, 'Build the type scale');
   await tasks.add(title: 'Audit report', priority: 2, date: today, focusable: false);
@@ -174,7 +178,9 @@ void main() {
       await shot('c6_summary', '/session/summary/run1');
       await shot('c7_grew', '/session/grew');
       await shot('c3_running', '/session',
-          before: () => c.read(sessionProvider.notifier).start(title: 'Design System audit for the new onboarding flow', minutes: 45, taskId: taskId));
+          before: () => c
+              .read(sessionProvider.notifier)
+              .start(title: 'Design System audit for the new onboarding flow', minutes: 45, taskId: taskId));
       await shot('b1_today_island', '/today');
       await shot('c4_break', '/session', before: () => c.read(sessionProvider.notifier).startBreak(5));
       await shot('c3_paused', '/session', before: () async {
@@ -194,5 +200,45 @@ void main() {
     File('build/audit/report.txt').writeAsStringSync(report.toString());
     // ignore: avoid_print
     print(report);
+  });
+
+  testWidgets('night today audit', (t) async {
+    if (Platform.environment['PRODY_AUDIT'] != '1') return;
+    await t.runAsync(_loadFonts);
+    Directory('build/audit').createSync(recursive: true);
+    final db = AppDb(NativeDatabase.memory());
+    t.view.physicalSize = const Size(780, 1688);
+    t.view.devicePixelRatio = 2;
+    await t.pumpWidget(ProviderScope(
+      overrides: [
+        dbProvider.overrideWithValue(db),
+        initialSettingsProvider.overrideWithValue(const AppSettings(onboardingDone: true, name: 'Akash', reasons: ['social'])),
+        appBlockerProvider.overrideWithValue(FakeBlocker()),
+        planningNightProvider.overrideWithValue(true),
+      ],
+      child: const RepaintBoundary(key: _key, child: ProdyApp()),
+    ));
+    await _settle(t);
+    final c = ProviderScope.containerOf(t.element(find.byType(ProdyApp)));
+    Future<void> shot(String name) async {
+      final ro = t.renderObject<RenderRepaintBoundary>(find.byKey(_key));
+      await t.runAsync(() async {
+        final img = await ro.toImage(pixelRatio: 1);
+        final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+        File('build/audit/night_$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+    }
+
+    c.read(routerProvider).go('/today');
+    await _settle(t);
+    await t.runAsync(() => c.read(sessionProvider.notifier).start(title: 'First focus', minutes: 25));
+    await _settle(t);
+    await shot('today_empty_island');
+    await t.runAsync(() => c.read(sessionProvider.notifier).end(EndReason.completed));
+    await _settle(t);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+    await t.runAsync(db.close);
+    await t.pump(const Duration(seconds: 1));
   });
 }

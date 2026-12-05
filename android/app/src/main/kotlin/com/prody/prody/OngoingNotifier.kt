@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 
 /**
  * The focus "island": one ongoing notification with a live countdown.
@@ -19,6 +20,10 @@ object OngoingNotifier {
     private const val CHANNEL = "prody_ongoing"
     private const val ID = 4242
     private const val NAVY = 0xFF1E3A8A.toInt()
+
+    // Values of Notification.EXTRA_REQUEST_PROMOTED_ONGOING / the short critical text extra.
+    private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
+    private const val EXTRA_SHORT_CRITICAL_TEXT = "android.shortCriticalText"
 
     /**
      * [status]: "focus", "overtime", "paused" or "break".
@@ -75,8 +80,15 @@ object OngoingNotifier {
                 .setStyledByProgress(false)
                 .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100).setColor(NAVY)))
             b.setStyle(style)
-            b.setRequestPromotedOngoing(true)
-            if (!counting) b.setShortCriticalText(if (resting) (if (status == "break") "Break" else "Paused") else "Focus")
+            // setRequestPromotedOngoing / setShortCriticalText only exist from Android 16 QPR
+            // (API 36.1); some Android 16 builds (e.g. vivo, SDK 36.0) lack them and throw
+            // NoSuchMethodError. The builder methods just write these extras, so set them
+            // directly: works on every Android 16 build and is ignored where unsupported.
+            val extras = Bundle().apply {
+                putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true)
+                if (!counting) putString(EXTRA_SHORT_CRITICAL_TEXT, if (resting) (if (status == "break") "Break" else "Paused") else "Focus")
+            }
+            b.addExtras(extras)
         } else if (!resting && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             b.setProgress(100, progress.coerceIn(0, 100), false)
         }

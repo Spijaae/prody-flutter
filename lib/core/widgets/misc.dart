@@ -26,7 +26,14 @@ class PhoneColumn extends StatelessWidget {
 
 /// Two-option toggle (List / Calendar, Week / Month). Figma 3536:3223.
 class SegmentedToggle<T> extends StatelessWidget {
-  const SegmentedToggle({super.key, required this.values, required this.selected, required this.onChanged, required this.labelOf, this.iconOf, this.iconOnlyWhenOff = false});
+  const SegmentedToggle(
+      {super.key,
+      required this.values,
+      required this.selected,
+      required this.onChanged,
+      required this.labelOf,
+      this.iconOf,
+      this.iconOnlyWhenOff = false});
 
   final List<T> values;
   final T selected;
@@ -68,7 +75,8 @@ class SegmentedToggle<T> extends StatelessWidget {
                           if (!(iconOnlyWhenOff && v != selected)) ...[
                             if (iconOf != null) const SizedBox(width: 6),
                             Text(labelOf(v),
-                                style: PText.caption.copyWith(fontWeight: FontWeight.w700, color: v == selected ? PColors.onNight : PColors.ink)),
+                                style: PText.caption
+                                    .copyWith(fontWeight: FontWeight.w700, color: v == selected ? PColors.onNight : PColors.ink)),
                           ],
                         ],
                       ),
@@ -279,7 +287,8 @@ class _ConfirmTypedSheetState extends State<ConfirmTypedSheet> {
 
 /// Section heading row: title + trailing caption.
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key, this.trailing, this.count});
+  const SectionHeader(this.title, {super.key, this.trailing, this.count, this.night = false});
+  final bool night;
   final String title;
   final Widget? trailing;
   final int? count;
@@ -289,10 +298,10 @@ class SectionHeader extends StatelessWidget {
         padding: const EdgeInsets.only(top: 8, bottom: 10),
         child: Row(
           children: [
-            Text(title, style: PText.headline.copyWith(fontSize: 18)),
+            Text(title, style: PText.headline.copyWith(fontSize: 18, color: night ? PColors.onNight : null)),
             if (count != null) ...[
               const SizedBox(width: 8),
-              Text('$count', style: PText.body.copyWith(fontSize: 15, color: PColors.sub)),
+              Text('$count', style: PText.body.copyWith(fontSize: 15, color: night ? PColors.onNightSub : PColors.sub)),
             ],
             const Spacer(),
             if (trailing != null) trailing!,

@@ -41,6 +41,9 @@ abstract final class PColors {
   /// Sheet colour on night planning screens (Evening).
   static const nightSheet = Color(0xFF16307A);
 
+  /// Pressed edge under the white primary button on night screens.
+  static const nightEdge = Color(0xFFB9C7EA);
+
   // Text on night backgrounds
   static const onNight = Color(0xFFFFFFFF);
   static const onNightSub = Color(0xB8FFFFFF); // 72%

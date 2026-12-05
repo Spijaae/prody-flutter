@@ -37,7 +37,8 @@ class SessionMiniBar extends ConsumerWidget {
         excludeSemantics: true,
         child: Material(
           color: PColors.navy,
-          borderRadius: BorderRadius.circular(PRadius.pill),
+          // Hairline so the island keeps its edge over the night sky / night sheet.
+          shape: StadiumBorder(side: BorderSide(color: PColors.onNight.withValues(alpha: 0.16))),
           elevation: 0,
           shadowColor: Colors.transparent,
           child: InkWell(
@@ -56,8 +57,12 @@ class SessionMiniBar extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: PText.bodyStrong.copyWith(fontSize: 15, color: PColors.onNight)),
-                          Text(SessionController.isResting(s.phase) ? '$status · apps unblocked' : '$status · apps blocked', maxLines: 1, overflow: TextOverflow.ellipsis, style: PText.micro.copyWith(color: PColors.onNightSub)),
+                          Text(s.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: PText.bodyStrong.copyWith(fontSize: 15, color: PColors.onNight)),
+                          Text(SessionController.isResting(s.phase) ? '$status · apps unblocked' : '$status · apps blocked',
+                              maxLines: 1, overflow: TextOverflow.ellipsis, style: PText.micro.copyWith(color: PColors.onNightSub)),
                         ],
                       ),
                     ),

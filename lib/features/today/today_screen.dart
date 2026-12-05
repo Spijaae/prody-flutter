@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
 import '../../core/rules/schedule_rules.dart';
-import '../../core/theme/phase.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/cards.dart';
@@ -68,8 +67,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final schedules = ref.watch(schedulesProvider).value ?? const <ScheduleRow>[];
     final runs = ref.watch(allRunsProvider).value ?? const <SessionRunRow>[];
     final points = ref.watch(pointsProvider).value ?? 0;
-    final phase = planningPhaseAt(now, eveningStartMinute: settings.eveningStartMinute);
-    final night = phase == SkyPhase.night;
+    final night = ref.watch(planningNightProvider);
     final session = ref.watch(sessionProvider);
     final blocker = ref.watch(_blockerStatusProvider).value;
 
@@ -162,7 +160,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         const SizedBox(height: 16),
       ],
       if (isEmpty)
-        _EmptyDay(onAdd: () => showQuickAdd(context, ref))
+        _EmptyDay(night: night, onAdd: () => showQuickAdd(context, ref))
       else ...[
         if (upNext != null && session == null) ...[
           SessionCard(
@@ -183,15 +181,22 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         ],
         SectionHeader(
           'Today',
-          trailing: tasks.isEmpty ? null : Text('$doneCount of ${tasks.length} done', style: PText.caption.copyWith(fontSize: 13, color: night ? PColors.onNightSub : PColors.sub)),
+          night: night,
+          trailing: tasks.isEmpty
+              ? null
+              : Text('$doneCount of ${tasks.length} done',
+                  style: PText.caption.copyWith(fontSize: 13, color: night ? PColors.onNightSub : PColors.sub)),
         ),
         if (tasks.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(
               children: [
-                Expanded(child: Text('Nothing planned for today yet.', style: PText.body.copyWith(color: PColors.sub))),
-                PTextButton(label: 'Add a task', onPressed: () => showQuickAdd(context, ref)),
+                Expanded(
+                    child: Text('Nothing planned for today yet.',
+                        style: PText.body.copyWith(color: night ? PColors.onNightSub : PColors.sub))),
+                PTextButton(
+                    label: 'Add a task', color: night ? PColors.onNight : PColors.navy, onPressed: () => showQuickAdd(context, ref)),
               ],
             ),
           ),
@@ -256,7 +261,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.name, required this.greeting, required this.points, required this.night, required this.onSearch, required this.showSearch});
+  const _Header(
+      {required this.name,
+      required this.greeting,
+      required this.points,
+      required this.night,
+      required this.onSearch,
+      required this.showSearch});
 
   final String name;
   final String greeting;
@@ -368,8 +379,9 @@ class _WrapUpCard extends StatelessWidget {
 }
 
 class _EmptyDay extends StatelessWidget {
-  const _EmptyDay({required this.onAdd});
+  const _EmptyDay({required this.onAdd, this.night = false});
   final VoidCallback onAdd;
+  final bool night;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -377,11 +389,22 @@ class _EmptyDay extends StatelessWidget {
           const SizedBox(height: 12),
           const FluxArt(width: 140, bob: true),
           const SizedBox(height: 12),
-          Text('Your day is clear.', style: PText.title2, textAlign: TextAlign.center),
+          Text('Your day is clear.', style: PText.title2.copyWith(color: night ? PColors.onNight : null), textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          Text('Add the three things you most want to finish today.', style: PText.body.copyWith(color: PColors.body), textAlign: TextAlign.center),
+          Text(
+            'Add the three things you most want to finish today.',
+            style: PText.body.copyWith(color: night ? PColors.onNightSub : PColors.body),
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 20),
-          Center(child: SizedBox(width: 220, child: PrimaryButton(label: 'Add a task', onPressed: onAdd))),
+          Center(
+            child: SizedBox(
+              width: 220,
+              child: night
+                  ? PrimaryButton.onNight(label: 'Add a task', onPressed: onAdd)
+                  : PrimaryButton(label: 'Add a task', onPressed: onAdd),
+            ),
+          ),
         ],
       );
 }
@@ -423,19 +446,19 @@ class _SetupChecklist extends ConsumerWidget {
             Material(
               type: MaterialType.transparency,
               child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              minTileHeight: 48,
-              leading: PIcon(_iconFor(i), size: 22, color: PColors.navy),
-              title: Text(i.label, style: PText.body.copyWith(fontSize: 15)),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('+50 pts', style: PText.micro.copyWith(fontWeight: FontWeight.w700, color: PColors.navy)),
-                  const SizedBox(width: 4),
-                  const PIcon(PIcons.chevR, size: 18, color: PColors.sub),
-                ],
-              ),
-              onTap: () => _go(context, ref, i),
+                contentPadding: EdgeInsets.zero,
+                minTileHeight: 48,
+                leading: PIcon(_iconFor(i), size: 22, color: PColors.navy),
+                title: Text(i.label, style: PText.body.copyWith(fontSize: 15)),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('+50 pts', style: PText.micro.copyWith(fontWeight: FontWeight.w700, color: PColors.navy)),
+                    const SizedBox(width: 4),
+                    const PIcon(PIcons.chevR, size: 18, color: PColors.sub),
+                  ],
+                ),
+                onTap: () => _go(context, ref, i),
               ),
             ),
         ],
@@ -481,7 +504,8 @@ class _TaskSearch extends SearchDelegate<void> {
       ];
 
   @override
-  Widget? buildLeading(BuildContext context) => IconButton(tooltip: 'Back', onPressed: () => close(context, null), icon: const PIcon(PIcons.chevL));
+  Widget? buildLeading(BuildContext context) =>
+      IconButton(tooltip: 'Back', onPressed: () => close(context, null), icon: const PIcon(PIcons.chevL));
 
   @override
   Widget buildResults(BuildContext context) => buildSuggestions(context);
