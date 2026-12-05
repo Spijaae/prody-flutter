@@ -65,7 +65,7 @@ class ScheduleTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(PRadius.r24),
           onTap: onTap,
           child: Container(
-            height: 148,
+            height: double.infinity,
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,7 +74,10 @@ class ScheduleTile extends StatelessWidget {
                 const Spacer(),
                 Text(title, style: PText.bodyStrong.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 4),
-                Text(meta, style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.body), maxLines: 2),
+                Text(meta,
+                    style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.body),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -187,7 +190,7 @@ class TaskCard extends StatelessWidget {
               const SizedBox(width: 11),
               if (onPlay != null && !done) ...[
                 _SoftPlay(onTap: onPlay!, title: title),
-                const SizedBox(width: 12),
+                const SizedBox(width: 9),
               ],
               Expanded(
                 child: Column(
@@ -209,7 +212,8 @@ class TaskCard extends StatelessWidget {
                         PriorityChip(priority),
                         const SizedBox(width: 8),
                         Flexible(
-                          child: Text(meta, style: PText.caption.copyWith(fontSize: 13, color: PColors.sub), overflow: TextOverflow.ellipsis),
+                          child:
+                              Text(meta, style: PText.caption.copyWith(fontSize: 13, color: PColors.sub), overflow: TextOverflow.ellipsis),
                         ),
                       ],
                     ),
@@ -233,17 +237,29 @@ class _SoftPlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
         message: 'Focus on $title',
-        child: InkResponse(
-          onTap: onTap,
-          radius: 22,
-          child: Container(
-            width: 38,
-            height: 38,
-            decoration: const BoxDecoration(color: PColors.pBlue, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: const Padding(
-              padding: EdgeInsets.only(left: 3),
-              child: Icon(Icons.play_arrow_rounded, color: PColors.navy, size: 24),
+        child: Semantics(
+          button: true,
+          label: 'Focus on $title',
+          excludeSemantics: true,
+          child: InkResponse(
+            onTap: onTap,
+            radius: 22,
+            // 44×44 tap target around the 38px disc.
+            child: SizedBox(
+              width: PSpace.minTap,
+              height: PSpace.minTap,
+              child: Center(
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: const BoxDecoration(color: PColors.pBlue, shape: BoxShape.circle),
+                  alignment: Alignment.center,
+                  child: const Padding(
+                    padding: EdgeInsets.only(left: 2),
+                    child: PlayGlyph(size: 34, color: PColors.navy),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -336,7 +352,9 @@ class TimelineBlock extends StatelessWidget {
                             ),
                           ),
                           Text(trailing,
-                              style: PText.micro.copyWith(fontWeight: FontWeight.w700, color: done ? PColors.green : (priority == 4 && !isFocus ? PColors.sub : _accent))),
+                              style: PText.micro.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: done ? PColors.green : (priority == 4 && !isFocus ? PColors.sub : _accent))),
                         ],
                       ),
                     ),
@@ -385,9 +403,15 @@ class SettingRow extends StatelessWidget {
             children: [
               PIcon(icon, size: 20, color: PColors.sub),
               const SizedBox(width: 12),
-              Expanded(child: Text(label, style: PText.body.copyWith(fontSize: 15))),
-              if (value != null)
-                Flexible(child: Text(value!, style: PText.caption.copyWith(color: PColors.sub), textAlign: TextAlign.end, overflow: TextOverflow.ellipsis)),
+              // Label gets the larger share; the value is secondary and ellipsizes first.
+              Expanded(flex: 3, child: Text(label, style: PText.body.copyWith(fontSize: 15))),
+              if (value != null) ...[
+                const SizedBox(width: 12),
+                Flexible(
+                    flex: 2,
+                    child: Text(value!,
+                        style: PText.caption.copyWith(color: PColors.sub), textAlign: TextAlign.end, overflow: TextOverflow.ellipsis)),
+              ],
               if (trailing != null) trailing!,
               if (onTap != null && trailing == null) ...[
                 const SizedBox(width: 4),
@@ -401,7 +425,15 @@ class SettingRow extends StatelessWidget {
 
 /// Small pastel badge with an icon, used for alerts and inline stats.
 class AlertCard extends StatelessWidget {
-  const AlertCard({super.key, required this.icon, required this.title, required this.subtitle, required this.action, required this.onAction, this.color = PColors.pYellow, this.accent = PColors.orange});
+  const AlertCard(
+      {super.key,
+      required this.icon,
+      required this.title,
+      required this.subtitle,
+      required this.action,
+      required this.onAction,
+      this.color = PColors.pYellow,
+      this.accent = PColors.orange});
 
   final PIcons icon;
   final String title;

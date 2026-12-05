@@ -29,7 +29,17 @@ String _next(String step) {
 
 /// Shared day-sky layout: Flux + bubble on top, content, one primary action at the bottom.
 class _OnboardingFrame extends StatelessWidget {
-  const _OnboardingFrame({required this.bubble, required this.child, required this.primary, this.secondary, this.flux = const FluxArt(width: 170, bob: true)});
+  const _OnboardingFrame({
+    required this.bubble,
+    required this.child,
+    required this.primary,
+    this.secondary,
+    this.step,
+    this.flux = const FluxArt(width: 170, bob: true),
+  });
+
+  /// Onboarding step key (see [_steps]); shows the back chevron + progress dashes.
+  final String? step;
   final String bubble;
   final Widget child;
   final Widget primary;
@@ -44,16 +54,17 @@ class _OnboardingFrame extends StatelessWidget {
           child: SafeArea(
             child: PhoneColumn(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                padding: EdgeInsets.fromLTRB(24, step == null ? 16 : 4, 24, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (step != null) _StepHeader(index: _steps.indexOf(step!)),
                     Expanded(
                       child: SingleChildScrollView(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const SizedBox(height: 24),
+                            SizedBox(height: step == null ? 24 : 8),
                             Center(child: flux),
                             const SizedBox(height: 12),
                             FluxBubble(bubble),
@@ -87,7 +98,8 @@ class WelcomeScreen extends StatelessWidget {
           children: [
             const PLogo(fontSize: 40, mark: false),
             const SizedBox(height: 6),
-            Text('A calm planner that blocks distractions while you focus.', style: PText.body.copyWith(color: PColors.body), textAlign: TextAlign.center),
+            Text('A calm planner that blocks distractions while you focus.',
+                style: PText.body.copyWith(color: PColors.body), textAlign: TextAlign.center),
           ],
         ),
       );
@@ -132,6 +144,7 @@ class _NameStepState extends ConsumerState<_NameStep> {
 
   @override
   Widget build(BuildContext context) => _OnboardingFrame(
+        step: 'name',
         bubble: 'What should I call you?',
         primary: PrimaryButton(label: 'Continue', onPressed: _go),
         child: TextField(
@@ -167,6 +180,7 @@ class _ReasonsStepState extends ConsumerState<_ReasonsStep> {
 
   @override
   Widget build(BuildContext context) => _OnboardingFrame(
+        step: 'reasons',
         bubble: 'What pulls you away most? Pick up to 3.',
         primary: PrimaryButton(label: _picked.isEmpty ? 'Skip for now' : 'Continue', onPressed: _go),
         child: Wrap(
@@ -242,7 +256,8 @@ class _FluxStep extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Semantics(header: true, child: Text('This is Flux.', style: PText.title1.copyWith(fontSize: 30, color: PColors.ink))),
+                        Semantics(
+                            header: true, child: Text('This is Flux.', style: PText.title1.copyWith(fontSize: 30, color: PColors.ink))),
                         const SizedBox(height: 8),
                         Text(
                           'It hatches after your first focus session and grows a little every time you focus.',
@@ -282,7 +297,8 @@ class _StepHeader extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: IconButton(
                 tooltip: 'Back',
-                onPressed: () => context.canPop() ? context.pop() : context.go(index <= 0 ? '/welcome' : '/onboarding/${_steps[index - 1]}'),
+                onPressed: () =>
+                    context.canPop() ? context.pop() : context.go(index <= 0 ? '/welcome' : '/onboarding/${_steps[index - 1]}'),
                 icon: const PIcon(PIcons.chevL, size: 24, color: PColors.navy),
               ),
             ),
@@ -326,6 +342,7 @@ class _BlockingStep extends ConsumerWidget {
                 'Nothing leaves your PC. No extra permission is needed.'
             : 'App blocking is not available on this device yet. The focus timer still works.';
     return _OnboardingFrame(
+      step: 'blocking',
       bubble: "I'll keep distractions away while you focus.",
       flux: const FluxArt(mood: FluxMood.focused, width: 170, bob: true),
       primary: PrimaryButton(
@@ -352,6 +369,7 @@ class _NotificationsStep extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => _OnboardingFrame(
+        step: 'notifications',
         bubble: "I'll tap you on the shoulder before a session starts.",
         flux: const FluxArt(mood: FluxMood.talking, width: 170, bob: true),
         primary: PrimaryButton(
@@ -370,7 +388,8 @@ class _NotificationsStep extends ConsumerWidget {
             if (context.mounted) context.go(_next('notifications'));
           },
         ),
-        child: Text('Reminders before scheduled sessions, and a nudge when time is up.', style: PText.body.copyWith(color: PColors.body), textAlign: TextAlign.center),
+        child: Text('Reminders before scheduled sessions, and a nudge when time is up.',
+            style: PText.body.copyWith(color: PColors.body), textAlign: TextAlign.center),
       );
 }
 
@@ -382,6 +401,7 @@ class _FirstFocusStep extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => _OnboardingFrame(
+        step: 'first-focus',
         bubble: 'Ready? 25 minutes of focus will hatch me.',
         flux: const FluxArt(stage: FluxStage.seed, width: 170, bob: true),
         primary: PrimaryButton(

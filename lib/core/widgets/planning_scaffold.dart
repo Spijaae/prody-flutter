@@ -35,8 +35,28 @@ class PlanningScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    final sheet = night ? PColors.nightSheet : PColors.bg;
     return Scaffold(
-      backgroundColor: night ? const Color(0xFF16307A) : PColors.bg,
+      backgroundColor: sheet,
+      // With extendBody, padding.bottom below is the height of the bottom area (or of the
+      // shell's nav pill + island), so the last item always scrolls clear of it.
+      extendBody: true,
+      bottomNavigationBar: bottom == null
+          ? null
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [sheet.withValues(alpha: 0), sheet.withValues(alpha: 0.95), sheet],
+                  stops: const [0, 0.3, 1],
+                ),
+              ),
+              child: SafeArea(
+                minimum: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: Padding(padding: const EdgeInsets.only(top: 24), child: PhoneColumn(child: bottom!)),
+              ),
+            ),
       body: Stack(
         children: [
           Positioned(left: 0, right: 0, top: 0, child: SkyHeader(height: skyHeight + top, night: night, showSun: showSun)),
@@ -53,7 +73,7 @@ class PlanningScaffold extends StatelessWidget {
                   child: Container(
                     constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height - sheetTop),
                     decoration: BoxDecoration(
-                      color: night ? const Color(0xFF16307A) : PColors.bg,
+                      color: sheet,
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(PRadius.r32)),
                     ),
                     // Under the shell, padding.bottom = nav pill (+ session island) height.
@@ -61,7 +81,9 @@ class PlanningScaffold extends StatelessWidget {
                       PSpace.s20,
                       22,
                       PSpace.s20,
-                      bottom != null ? 24 : math.max(bottomPadding, MediaQuery.paddingOf(context).bottom + PSpace.s24),
+                      bottom != null
+                          ? MediaQuery.paddingOf(context).bottom + PSpace.s24
+                          : math.max(bottomPadding, MediaQuery.paddingOf(context).bottom + PSpace.s24),
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
                   ),
@@ -69,16 +91,6 @@ class PlanningScaffold extends StatelessWidget {
               ],
             ),
           ),
-          if (bottom != null)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: SafeArea(
-                minimum: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: PhoneColumn(child: bottom!),
-              ),
-            ),
         ],
       ),
     );
@@ -100,7 +112,12 @@ class ScreenTitle extends StatelessWidget {
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(text, style: PText.title1.copyWith(fontSize: 30, color: night ? PColors.onNight : PColors.navy)),
+                // One line that shrinks to fit, so long titles at big text sizes stay inside the header.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(text, maxLines: 1, style: PText.title1.copyWith(fontSize: 30, color: night ? PColors.onNight : PColors.navy)),
+                ),
               ),
             ),
             if (trailing != null) trailing!,

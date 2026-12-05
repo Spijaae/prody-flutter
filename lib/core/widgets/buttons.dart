@@ -132,9 +132,10 @@ class SecondaryButton extends StatelessWidget {
         child: OutlinedButton(
           onPressed: onPressed,
           style: OutlinedButton.styleFrom(
-            backgroundColor: night ? Colors.white.withValues(alpha: 0.12) : PColors.card,
+            // Navy tint (not plain white glass) so the label stays readable over light clouds.
+            backgroundColor: night ? PColors.navy.withValues(alpha: 0.55) : PColors.card,
             foregroundColor: night ? PColors.onNight : color,
-            side: BorderSide(color: night ? Colors.white.withValues(alpha: 0.24) : PColors.line),
+            side: BorderSide(color: night ? Colors.white.withValues(alpha: 0.32) : PColors.line),
             shape: const StadiumBorder(),
             textStyle: PText.bodyStrong.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
           ),
@@ -256,15 +257,22 @@ class PlayButton extends StatelessWidget {
               alignment: Alignment.center,
               child: Padding(
                 padding: EdgeInsets.only(left: size * 0.06),
-                child: CustomPaint(
-                  size: Size(size * 0.36, size * 0.4),
-                  painter: _Triangle(light ? PColors.navy : PColors.onNight),
-                ),
+                child: PlayGlyph(size: size, color: light ? PColors.navy : PColors.onNight),
               ),
             ),
           ),
         ),
       );
+}
+
+/// The play triangle used on every play button, sized relative to its disc ([size]).
+class PlayGlyph extends StatelessWidget {
+  const PlayGlyph({super.key, required this.size, required this.color});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size(size * 0.36, size * 0.4), painter: _Triangle(color));
 }
 
 class _Triangle extends CustomPainter {

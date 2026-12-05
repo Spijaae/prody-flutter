@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/theme/tokens.dart';
 import '../core/widgets/misc.dart';
 import '../core/widgets/nav_pill.dart';
 import '../data/providers.dart';
@@ -66,18 +67,33 @@ class _Shell extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         extendBody: true,
         body: shell,
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: PhoneColumn(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SessionMiniBar(),
-                NavPill(
-                  index: shell.currentIndex,
-                  onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+        // Figma 3541:3966: a soft fade behind the nav so scrolled content never shows
+        // hard-edged under the pill and the island.
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [PColors.bg.withValues(alpha: 0), PColors.bg.withValues(alpha: 0.95), PColors.bg],
+              stops: const [0, 0.45, 1],
+            ),
+          ),
+          child: SafeArea(
+            minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 28),
+              child: PhoneColumn(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SessionMiniBar(),
+                    NavPill(
+                      index: shell.currentIndex,
+                      onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

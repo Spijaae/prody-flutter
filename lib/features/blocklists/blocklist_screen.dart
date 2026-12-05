@@ -74,47 +74,55 @@ class BlockListScreen extends ConsumerWidget {
           ),
         const SectionHeader('Categories'),
         Container(
-          decoration: BoxDecoration(color: PColors.card, borderRadius: BorderRadius.circular(PRadius.r24), border: Border.all(color: PColors.line)),
-          child: Column(
-            children: [
-              for (var i = 0; i < blockCategories.length; i++) ...[
-                if (i > 0) const Divider(height: 1, indent: 60, color: PColors.line),
-                SwitchListTile(
-                  value: onCats.contains(blockCategories[i].key),
-                  onChanged: (v) async {
-                    await repo.setCategory(id, blockCategories[i].key, v);
-                    await changed();
-                  },
-                  secondary: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(color: PColors.pBlue, borderRadius: BorderRadius.circular(10)),
-                    alignment: Alignment.center,
-                    child: PIcon(blockCategories[i].icon, size: 20, color: PColors.navy),
+          clipBehavior: Clip.antiAlias,
+          decoration:
+              BoxDecoration(color: PColors.card, borderRadius: BorderRadius.circular(PRadius.r24), border: Border.all(color: PColors.line)),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              children: [
+                for (var i = 0; i < blockCategories.length; i++) ...[
+                  if (i > 0) const Divider(height: 1, indent: 60, color: PColors.line),
+                  SwitchListTile(
+                    value: onCats.contains(blockCategories[i].key),
+                    onChanged: (v) async {
+                      await repo.setCategory(id, blockCategories[i].key, v);
+                      await changed();
+                    },
+                    secondary: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(color: PColors.pBlue, borderRadius: BorderRadius.circular(10)),
+                      alignment: Alignment.center,
+                      child: PIcon(blockCategories[i].icon, size: 20, color: PColors.navy),
+                    ),
+                    title: Text(blockCategories[i].label, style: PText.bodyStrong.copyWith(color: PColors.ink)),
                   ),
-                  title: Text(blockCategories[i].label, style: PText.bodyStrong.copyWith(color: PColors.ink)),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
         const SizedBox(height: 24),
         SectionHeader('Apps', count: apps.isEmpty ? null : apps.length),
-        if (apps.isEmpty)
-          Text('Add the specific apps that pull you in.', style: PText.caption.copyWith(color: PColors.sub)),
+        if (apps.isEmpty) Text('Add the specific apps that pull you in.', style: PText.caption.copyWith(color: PColors.sub)),
         for (final a in apps)
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            leading: const PIcon(PIcons.apps, size: 20, color: PColors.navy),
-            title: Text(a.label, style: PText.body.copyWith(color: PColors.ink)),
-            subtitle: a.label != a.value ? Text(a.value, style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.sub)) : null,
-            trailing: IconButton(
-              tooltip: 'Remove ${a.label}',
-              icon: const PIcon(PIcons.close, size: 18, color: PColors.sub),
-              onPressed: () async {
-                await repo.setApp(id, platform: a.platform, value: a.value, label: a.label, on: false);
-                await changed();
-              },
+          Material(
+            type: MaterialType.transparency,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              leading: const PIcon(PIcons.apps, size: 20, color: PColors.navy),
+              title: Text(a.label, style: PText.body.copyWith(color: PColors.ink)),
+              subtitle:
+                  a.label != a.value ? Text(a.value, style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.sub)) : null,
+              trailing: IconButton(
+                tooltip: 'Remove ${a.label}',
+                icon: const PIcon(PIcons.close, size: 18, color: PColors.sub),
+                onPressed: () async {
+                  await repo.setApp(id, platform: a.platform, value: a.value, label: a.label, on: false);
+                  await changed();
+                },
+              ),
             ),
           ),
         const SizedBox(height: 12),
@@ -130,10 +138,13 @@ class BlockListScreen extends ConsumerWidget {
           PTextButton(
             label: 'Choose a program (.exe)…',
             onPressed: () async {
-              final f = await openFile(acceptedTypeGroups: const [XTypeGroup(label: 'Programs', extensions: ['exe'])]);
+              final f = await openFile(acceptedTypeGroups: const [
+                XTypeGroup(label: 'Programs', extensions: ['exe'])
+              ]);
               if (f == null) return;
               final exe = f.name.toLowerCase();
-              await repo.setApp(id, platform: 'windows', value: exe, label: f.name.replaceAll(RegExp(r'\.exe$', caseSensitive: false), ''), on: true);
+              await repo.setApp(id,
+                  platform: 'windows', value: exe, label: f.name.replaceAll(RegExp(r'\.exe$', caseSensitive: false), ''), on: true);
               await changed();
             },
           ),
@@ -148,7 +159,11 @@ class BlockListScreen extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Rename block list'),
-        content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(labelText: 'Name'), onSubmitted: (s) => Navigator.pop(ctx, s)),
+        content: TextField(
+            controller: c,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Name'),
+            onSubmitted: (s) => Navigator.pop(ctx, s)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Save')),
@@ -191,7 +206,9 @@ class _AppPickerState extends ConsumerState<_AppPicker> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: TextField(
-              decoration: const InputDecoration(hintText: 'Search apps', prefixIcon: Padding(padding: EdgeInsets.all(12), child: PIcon(PIcons.search, size: 18, color: PColors.sub))),
+              decoration: const InputDecoration(
+                  hintText: 'Search apps',
+                  prefixIcon: Padding(padding: EdgeInsets.all(12), child: PIcon(PIcons.search, size: 18, color: PColors.sub))),
               onChanged: (v) => setState(() => _q = v.toLowerCase()),
             ),
           ),
@@ -213,7 +230,9 @@ class _AppPickerState extends ConsumerState<_AppPicker> {
                       subtitle: a.category != null ? Text(a.category!) : null,
                       onChanged: (v) async {
                         setState(() => v == true ? _chosen.add(a.id) : _chosen.remove(a.id));
-                        await ref.read(blockListsRepoProvider).setApp(widget.listId, platform: _platformKey, value: a.id, label: a.label, on: v == true);
+                        await ref
+                            .read(blockListsRepoProvider)
+                            .setApp(widget.listId, platform: _platformKey, value: a.id, label: a.label, on: v == true);
                       },
                     );
                   },

@@ -122,11 +122,13 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
         if (upcoming.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('Schedule a session and Prody starts it on time, with your apps blocked.', style: PText.caption.copyWith(color: PColors.sub)),
+            child: Text('Schedule a session and Prody starts it on time, with your apps blocked.',
+                style: PText.caption.copyWith(color: PColors.sub)),
           )
         else
           SizedBox(
-            height: 148,
+            // 148 at default text size; the text part grows with the system text scale.
+            height: 92 + MediaQuery.textScalerOf(context).scale(56),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: upcoming.length,
@@ -139,10 +141,14 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                   width: 165,
                   child: ScheduleTile(
                     title: s.name,
-                    meta: '$when · ${Fmt.durShort(s.durationMin)}',
+                    // Two deliberate lines (when / how long) instead of a random wrap mid-duration.
+                    meta: '$when\n${Fmt.durShort(s.durationMin)}',
                     color: colors[i % colors.length],
                     onTap: () => context.push('/schedules/${s.id}'),
-                    onPlay: active != null ? null : () => startFocus(context, ref, title: s.name, minutes: s.durationMin, scheduleId: s.id, blockListId: s.blockListId),
+                    onPlay: active != null
+                        ? null
+                        : () =>
+                            startFocus(context, ref, title: s.name, minutes: s.durationMin, scheduleId: s.id, blockListId: s.blockListId),
                   ),
                 );
               },
@@ -205,7 +211,11 @@ class _FocusSetupSheetState extends State<FocusSetupSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                RoundIconButton(tooltip: 'Five minutes less', onPressed: _m > 5 ? () => _step(-5) : null, size: 52, child: Text('−', style: PText.title2.copyWith(color: PColors.navy))),
+                RoundIconButton(
+                    tooltip: 'Five minutes less',
+                    onPressed: _m > 5 ? () => _step(-5) : null,
+                    size: 52,
+                    child: Text('−', style: PText.title2.copyWith(color: PColors.navy))),
                 const SizedBox(width: 20),
                 SizedBox(
                   width: 150,
@@ -217,7 +227,11 @@ class _FocusSetupSheetState extends State<FocusSetupSheet> {
                   ),
                 ),
                 const SizedBox(width: 20),
-                RoundIconButton(tooltip: 'Five minutes more', onPressed: _m < 180 ? () => _step(5) : null, size: 52, child: Text('+', style: PText.title2.copyWith(color: PColors.navy))),
+                RoundIconButton(
+                    tooltip: 'Five minutes more',
+                    onPressed: _m < 180 ? () => _step(5) : null,
+                    size: 52,
+                    child: Text('+', style: PText.title2.copyWith(color: PColors.navy))),
               ],
             ),
             const SizedBox(height: 20),

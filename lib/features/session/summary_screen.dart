@@ -76,15 +76,18 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                   children: [
                     Center(child: FluxArt(mood: early ? FluxMood.comforting : FluxMood.happy, width: 150, bob: true)),
                     const SizedBox(height: 8),
-                    Text(early ? 'Every minute counts.' : 'Nice focus.', style: PText.flux.copyWith(color: PColors.ink), textAlign: TextAlign.center),
+                    Text(early ? 'Every minute counts.' : 'Nice focus.',
+                        style: PText.flux.copyWith(color: PColors.ink), textAlign: TextAlign.center),
                     const SizedBox(height: 4),
                     Semantics(
                       label: '$mins minutes focused',
                       excludeSemantics: true,
                       child: Column(
                         children: [
-                          Text('$mins', style: PText.display.copyWith(fontSize: 88, height: 1.0, color: PColors.ink), textAlign: TextAlign.center),
-                          Text('minutes focused${r.overtimeSec > 59 ? ' · ${r.overtimeSec ~/ 60} overtime' : ''}', style: PText.body.copyWith(color: PColors.body), textAlign: TextAlign.center),
+                          Text('$mins',
+                              style: PText.display.copyWith(fontSize: 88, height: 1.0, color: PColors.ink), textAlign: TextAlign.center),
+                          Text('minutes focused${r.overtimeSec > 59 ? ' · ${r.overtimeSec ~/ 60} overtime' : ''}',
+                              style: PText.body.copyWith(color: PColors.body), textAlign: TextAlign.center),
                         ],
                       ),
                     ),
@@ -102,7 +105,8 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                     const SizedBox(height: 24),
                     Container(
                       padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(PRadius.r24)),
+                      decoration:
+                          BoxDecoration(color: Colors.white.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(PRadius.r24)),
                       child: Row(
                         children: [
                           FluxArt(stage: flux.stage, width: 56),
@@ -185,7 +189,7 @@ class FluxGrewScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       const Spacer(),
-                      FluxArt(stage: flux.stage, width: 240, bob: true),
+                      Flexible(child: FittedBox(child: FluxArt(stage: flux.stage, width: 240, bob: true))),
                       const SizedBox(height: 24),
                       Semantics(
                         header: true,
@@ -233,7 +237,11 @@ class _ConfettiPainter extends CustomPainter {
   void paint(Canvas canvas, Size s) {
     final r = math.Random(3);
     for (var i = 0; i < 36; i++) {
-      final p = Offset(r.nextDouble() * s.width, r.nextDouble() * s.height * 0.55);
+      // Keep dots to the top band and the side margins, so they never sit on Flux or the text.
+      final top = i < 20;
+      final x = top ? r.nextDouble() * s.width : (i.isEven ? r.nextDouble() * 0.14 : 0.86 + r.nextDouble() * 0.14) * s.width;
+      final y = top ? r.nextDouble() * s.height * 0.16 : s.height * (0.16 + r.nextDouble() * 0.34);
+      final p = Offset(x, y);
       canvas.drawCircle(p, 2.5 + r.nextDouble() * 3, Paint()..color = _colors[i % _colors.length].withValues(alpha: 0.8));
     }
   }

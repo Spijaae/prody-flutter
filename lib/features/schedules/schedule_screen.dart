@@ -133,7 +133,8 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: RoundIconButton(tooltip: 'Back', size: 44, onPressed: _back, child: const PIcon(PIcons.chevL, size: 20, color: PColors.navy)),
+            child: RoundIconButton(
+                tooltip: 'Back', size: 44, onPressed: _back, child: const PIcon(PIcons.chevL, size: 20, color: PColors.navy)),
           ),
           ScreenTitle(widget.id == null ? 'Schedule a session' : 'Edit session'),
         ],
@@ -142,13 +143,17 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
       children: !_loaded
           ? const [Center(child: CircularProgressIndicator())]
           : [
-              TextField(controller: _name, decoration: const InputDecoration(labelText: 'Name'), textCapitalization: TextCapitalization.sentences),
+              TextField(
+                  controller: _name,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                  textCapitalization: TextCapitalization.sentences),
               const SizedBox(height: 14),
               Row(
                 children: [
                   Expanded(child: ChoicePill(label: 'Work', selected: _kind == 'work', onTap: () => setState(() => _kind = 'work'))),
                   const SizedBox(width: 8),
-                  Expanded(child: ChoicePill(label: 'Personal', selected: _kind == 'personal', onTap: () => setState(() => _kind = 'personal'))),
+                  Expanded(
+                      child: ChoicePill(label: 'Personal', selected: _kind == 'personal', onTap: () => setState(() => _kind = 'personal'))),
                 ],
               ),
               const SizedBox(height: 20),
@@ -206,7 +211,8 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                             alignment: Alignment.center,
                             child: Text(
                               Fmt.weekdayLetters[d],
-                              style: PText.bodyStrong.copyWith(color: _weekdays & ScheduleRules.bitFor(d + 1) != 0 ? PColors.onNight : PColors.ink),
+                              style: PText.bodyStrong
+                                  .copyWith(color: _weekdays & ScheduleRules.bitFor(d + 1) != 0 ? PColors.onNight : PColors.ink),
                             ),
                           ),
                         ),
@@ -238,7 +244,10 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               for (final l in lists)
-                                ListTile(title: Text(l.list.name), subtitle: Text('${l.count} items'), onTap: () => Navigator.pop(ctx, l.list.id)),
+                                ListTile(
+                                    title: Text(l.list.name),
+                                    subtitle: Text('${l.count} items'),
+                                    onTap: () => Navigator.pop(ctx, l.list.id)),
                             ],
                           ),
                         ),
@@ -265,17 +274,19 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
               ),
               if (widget.id != null) ...[
                 const SizedBox(height: 12),
-                SwitchListTile(
-                  value: _enabled,
-                  onChanged: (v) => setState(() => _enabled = v),
-                  title: Text('Repeat this session', style: PText.bodyStrong.copyWith(color: PColors.ink)),
-                  contentPadding: EdgeInsets.zero,
+                Material(
+                  type: MaterialType.transparency,
+                  child: SwitchListTile(
+                    value: _enabled,
+                    onChanged: (v) => setState(() => _enabled = v),
+                    title: Text('Repeat this session', style: PText.bodyStrong.copyWith(color: PColors.ink)),
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 PTextButton(label: 'Delete session', color: PColors.red, onPressed: runningThis ? null : _delete),
                 if (runningThis) Text("You can't delete it while it's running.", style: PText.micro.copyWith(color: PColors.sub)),
               ],
-              const SizedBox(height: 80),
             ],
     );
   }
@@ -305,7 +316,8 @@ class _Card extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(color: PColors.card, borderRadius: BorderRadius.circular(PRadius.r24), border: Border.all(color: PColors.line)),
+        decoration:
+            BoxDecoration(color: PColors.card, borderRadius: BorderRadius.circular(PRadius.r24), border: Border.all(color: PColors.line)),
         child: Column(
           children: [
             for (var i = 0; i < children.length; i++) ...[

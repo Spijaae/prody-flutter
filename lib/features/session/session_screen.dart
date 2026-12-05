@@ -138,10 +138,14 @@ class _TopBar extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(s.title, style: PText.headline.copyWith(fontSize: 17, color: PColors.onNight), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(s.title,
+                      style: PText.headline.copyWith(fontSize: 17, color: PColors.onNight), maxLines: 2, overflow: TextOverflow.ellipsis),
                   if (subtitle != null) ...[
                     const SizedBox(height: 4),
-                    Text(subtitle!, style: PText.caption.copyWith(fontSize: 13, color: PColors.onNightSub), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(subtitle!,
+                        style: PText.caption.copyWith(fontSize: 13, color: PColors.onNightSub),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
                   ],
                 ],
               ),
@@ -221,7 +225,8 @@ class _RunningView extends ConsumerWidget {
         ProgressRing(
           progress: progress,
           color: overtime ? PColors.moon : PColors.onNight,
-          child: Opacity(opacity: paused ? 0.55 : 1, child: FluxArt(mood: paused ? FluxMood.sleepy : FluxMood.focused, width: 200, bob: !paused)),
+          child: Opacity(
+              opacity: paused ? 0.55 : 1, child: FluxArt(mood: paused ? FluxMood.sleepy : FluxMood.focused, width: 200, bob: !paused)),
         ),
         const SizedBox(height: 24),
         Semantics(
@@ -231,7 +236,8 @@ class _RunningView extends ConsumerWidget {
           child: Text(big, style: PText.timer.copyWith(color: PColors.onNight)),
         ),
         const SizedBox(height: 4),
-        Text(paused ? 'Paused · apps unblocked until you resume' : sub, style: PText.body.copyWith(color: PColors.onNightSub), textAlign: TextAlign.center),
+        Text(paused ? 'Paused · apps unblocked until you resume' : sub,
+            style: PText.body.copyWith(color: PColors.onNightSub), textAlign: TextAlign.center),
         const SizedBox(height: 18),
         _BlockedChip(s: s, now: now),
         const Spacer(),
@@ -301,7 +307,9 @@ class _BlockedChip extends ConsumerWidget {
             children: [
               PIcon(icon, size: 16, color: PColors.onNight),
               const SizedBox(width: 8),
-              Flexible(child: Text(label, style: PText.caption.copyWith(fontWeight: FontWeight.w700, color: PColors.onNight), overflow: TextOverflow.ellipsis)),
+              Flexible(
+                  child: Text(label,
+                      style: PText.caption.copyWith(fontWeight: FontWeight.w700, color: PColors.onNight), overflow: TextOverflow.ellipsis)),
             ],
           ),
         ),
@@ -369,7 +377,8 @@ class _HoldToPauseState extends State<_HoldToPause> with SingleTickerProviderSta
                         SizedBox(
                           width: 80,
                           height: 80,
-                          child: CircularProgressIndicator(value: _c.value, strokeWidth: 3, color: PColors.onNight, backgroundColor: Colors.transparent),
+                          child: CircularProgressIndicator(
+                              value: _c.value, strokeWidth: 3, color: PColors.onNight, backgroundColor: Colors.transparent),
                         ),
                         Container(
                           width: 72 - 6 * _c.value,
@@ -407,29 +416,55 @@ class _BreakView extends ConsumerWidget {
     return Column(
       children: [
         _TopBar(s: s, subtitle: 'Break'),
-        const Spacer(),
-        const FluxArt(mood: FluxMood.onBreak, width: 220, bob: true),
-        const SizedBox(height: 20),
-        const FluxBubble('Stretch, sip some water. Your apps are free until the break ends.', night: true),
-        const SizedBox(height: 24),
-        Text(Fmt.clock(left), style: PText.display.copyWith(fontSize: 64, color: PColors.onNight)),
-        Text('break left · ${Fmt.duration(s.focusedSec(now) ~/ 60)} focused so far', style: PText.body.copyWith(color: PColors.onNightSub)),
-        const SizedBox(height: 16),
-        Glass(
-          night: true,
-          radius: 22,
-          shadow: false,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const PIcon(PIcons.shield, size: 16, color: PColors.onNight),
-              const SizedBox(width: 8),
-              Text('Apps unblocked · back after the break', style: PText.caption.copyWith(fontWeight: FontWeight.w700, color: PColors.onNight)),
+              // Flexible + FittedBox: Flux shrinks instead of overflowing on short screens / big text.
+              const Flexible(child: FittedBox(child: FluxArt(mood: FluxMood.onBreak, width: 220, bob: true))),
+              const SizedBox(height: 20),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: FluxBubble('Stretch, sip some water. Your apps are free until the break ends.', night: true),
+              ),
+              const SizedBox(height: 20),
+              FittedBox(child: Text(Fmt.clock(left), style: PText.timer.copyWith(fontSize: 64, color: PColors.onNight))),
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  'break left · ${Fmt.duration(s.focusedSec(now) ~/ 60)} focused so far',
+                  textAlign: TextAlign.center,
+                  // Full white: the twilight sky is lighter than night, 72% white was too faint.
+                  style: PText.body.copyWith(color: PColors.onNight),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Glass(
+                  night: true,
+                  radius: 22,
+                  shadow: false,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const PIcon(PIcons.shield, size: 16, color: PColors.onNight),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Apps unblocked · back after the break',
+                          style: PText.caption.copyWith(fontWeight: FontWeight.w700, color: PColors.onNight),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
-        const Spacer(),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: SecondaryButton(label: 'End break early', night: true, onPressed: ref.read(sessionProvider.notifier).endBreak),

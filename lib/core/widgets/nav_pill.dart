@@ -26,15 +26,20 @@ class NavPill extends StatelessWidget {
   final ValueChanged<int> onSelect;
 
   @override
-  Widget build(BuildContext context) => Glass(
-        padding: const EdgeInsets.all(8),
-        child: SizedBox(
-          height: 48,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var i = 0; i < navTabs.length; i++) _Tab(tab: navTabs[i], selected: i == index, onTap: () => onSelect(i)),
-            ],
+  // The pill has a fixed height and five tabs: cap label growth at 1.1× (each tab also has a
+  // semantics label), so large system text never pushes the pill off-screen.
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.1,
+        child: Glass(
+          padding: const EdgeInsets.all(8),
+          child: SizedBox(
+            height: 48,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (var i = 0; i < navTabs.length; i++) _Tab(tab: navTabs[i], selected: i == index, onTap: () => onSelect(i)),
+              ],
+            ),
           ),
         ),
       );
@@ -52,7 +57,7 @@ class _Tab extends StatelessWidget {
     final body = AnimatedContainer(
       duration: PMotion.state,
       curve: Curves.easeOutCubic,
-      padding: selected ? const EdgeInsets.fromLTRB(14, 12, 16, 12) : const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: selected ? const EdgeInsets.fromLTRB(14, 12, 16, 12) : const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
         color: selected ? PColors.navy : Colors.transparent,
         borderRadius: BorderRadius.circular(24),

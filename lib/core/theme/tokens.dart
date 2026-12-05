@@ -35,6 +35,12 @@ abstract final class PColors {
   static const pYellow = Color(0xFFFFF4D1);
   static const pRed = Color(0xFFF8E1E1);
 
+  /// Soft glow under today's bar in Insights (Figma E2 #8196D0 at 40%).
+  static const barGlow = Color(0x668196D0);
+
+  /// Sheet colour on night planning screens (Evening).
+  static const nightSheet = Color(0xFF16307A);
+
   // Text on night backgrounds
   static const onNight = Color(0xFFFFFFFF);
   static const onNightSub = Color(0xB8FFFFFF); // 72%
