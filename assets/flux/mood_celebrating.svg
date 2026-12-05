@@ -1,0 +1,27 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="240" height="180" viewBox="0 0 240 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Flux">
+<g id="Body" filter="url(#filter0_i_0_57)">
+<path d="M84 24C105.238 24 123.714 35.8225 133.207 53.2451C140.362 48.6585 148.871 46 158 46C173.953 46 188.008 54.1224 196.259 66.4561C200.84 61.2709 207.537 58 215 58C228.807 58 240 69.1929 240 83C240 91.0011 236.241 98.1233 230.393 102.699C233.942 108.277 236 114.898 236 122C236 135.619 228.437 147.47 217.282 153.586C208.597 165.931 194.242 174 178 174H62C39.82 174 21.157 158.955 15.6514 138.515C8.48976 131.935 4 122.492 4 112C4 106.006 5.46694 100.354 8.05859 95.3828C3.10429 90.8147 0 84.2702 0 77C0 63.1929 11.1929 52 25 52C28.3499 52 31.5453 52.6603 34.4648 53.8555C43.856 36.0991 62.5151 24 84 24Z" fill="#CFE4F8"/>
+</g>
+<g id="Face">
+<path id="Vector" d="M68 132C76 118.667 84 118.667 92 132" stroke-width="8" stroke-linecap="round" stroke="#1E3A8A"/>
+<path id="Vector_2" d="M148 132C156 118.667 164 118.667 172 132" stroke-width="8" stroke-linecap="round" stroke="#1E3A8A"/>
+<path id="Vector_3" d="M107 136C115.667 150 124.333 150 133 136H107Z" fill="#1E3A8A" stroke-width="4" stroke-linejoin="round" stroke="#1E3A8A"/>
+<path id="Vector_4" d="M44 32C48.4183 32 52 28.4183 52 24C52 19.5817 48.4183 16 44 16C39.5817 16 36 19.5817 36 24C36 28.4183 39.5817 32 44 32Z" fill="#E9CF7A"/>
+<path id="Vector_5" d="M198 30C203.523 30 208 25.5228 208 20C208 14.4772 203.523 10 198 10C192.477 10 188 14.4772 188 20C188 25.5228 192.477 30 198 30Z" fill="#E9CF7A"/>
+<path id="Vector_6" d="M224 46C227.314 46 230 43.3137 230 40C230 36.6863 227.314 34 224 34C220.686 34 218 36.6863 218 40C218 43.3137 220.686 46 224 46Z" fill="#E9CF7A"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_i_0_57" x="0" y="18" width="240" height="156" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="-6"/>
+<feGaussianBlur stdDeviation="7"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.118 0 0 0 0 0.227 0 0 0 0 0.541 0 0 0 0.1 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_0_57"/>
+</filter>
+</defs>
+</svg>

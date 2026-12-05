@@ -1,0 +1,255 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/rules/emergency.dart';
+import '../../core/rules/points.dart';
+import '../../core/rules/session_machine.dart';
+import '../../data/db.dart';
+import '../../data/providers.dart';
+import '../../data/repos.dart';
+import '../../platform/app_blocker.dart';
+import '../../platform/notifications.dart';
+
+final appBlockerProvider = Provider<AppBlocker>((ref) => AppBlocker.create());
+
+final sessionProvider = NotifierProvider<SessionController, SessionState?>(SessionController.new);
+
+/// The heart of focus: owns the active session, persists it every 15 s and on every
+/// transition, drives blocking and notifications. Time always comes from timestamps.
+class SessionController extends Notifier<SessionState?> {
+  Timer? _ticker;
+  StreamSubscription<BlockEvent>? _blockSub;
+  DateTime _lastPersist = DateTime.fromMillisecondsSinceEpoch(0);
+
+  static const _timeUpNotifId = 1000;
+
+  /// Injectable clock for tests.
+  DateTime Function() clock = DateTime.now;
+
+  SessionsRepo get _sessions => ref.read(sessionsRepoProvider);
+  AppBlocker get _blocker => ref.read(appBlockerProvider);
+
+  @override
+  SessionState? build() {
+    ref.onDispose(() {
+      _ticker?.cancel();
+      _blockSub?.cancel();
+    });
+    return null;
+  }
+
+  /// Resumes a session that was running when the app was killed.
+  Future<void> restore() async {
+    final row = await _sessions.active();
+    if (row == null || row.stateJson == null) return;
+    try {
+      final s = SessionState.decode(row.stateJson!);
+      state = SessionMachine.tick(s, clock());
+      if (state!.phase == SessionPhase.ended) {
+        await _finalize(state!);
+        state = null;
+        return;
+      }
+      await _startBlocker(state!);
+      _startTicker();
+    } catch (e) {
+      debugPrint('Could not restore session: $e');
+    }
+  }
+
+  bool get isActive => state != null && state!.phase != SessionPhase.ended;
+
+  Future<void> start({required String title, required int minutes, String? taskId, String? scheduleId, String? blockListId}) async {
+    if (isActive) return;
+    final now = clock();
+    final runId = newId();
+    final lists = ref.read(blockListsRepoProvider);
+    final list = blockListId != null ? await lists.getOne(blockListId) : await lists.getDefault();
+    String? note;
+    if (scheduleId != null) note = (await ref.read(schedulesRepoProvider).getOne(scheduleId))?.note;
+    final s = SessionMachine.start(
+      runId: runId,
+      title: title,
+      plannedMin: minutes,
+      now: now,
+      taskId: taskId,
+      scheduleId: scheduleId,
+      blockListName: list?.list.name,
+      note: note,
+    );
+    await _sessions.insert(SessionRunsCompanion.insert(
+      id: runId,
+      plannedMin: minutes,
+      startedAt: now,
+      title: Value(title),
+      taskId: Value(taskId),
+      scheduleId: Value(scheduleId),
+      stateJson: Value(s.encode()),
+    ));
+    state = s;
+    await _startBlocker(s, targets: list?.targets);
+    await _scheduleTimeUp(s);
+    _startTicker();
+  }
+
+  Future<void> _startBlocker(SessionState s, {List<BlockTargetRow>? targets}) async {
+    try {
+      targets ??= (await ref.read(blockListsRepoProvider).getDefault())?.targets ?? const [];
+      final now = clock();
+      final plan = BlockPlan.fromTargets(targets, sessionName: s.title, endsAt: s.endsAt(now), note: s.note, startedAt: s.startedAt);
+      if (await _blocker.status() == BlockerStatus.ready) {
+        await _blocker.startBlocking(plan);
+        if (s.emergencyUntil != null && now.isBefore(s.emergencyUntil!)) {
+          await _blocker.pauseBlocking(s.emergencyUntil!.difference(now));
+        }
+      }
+      await _blocker.updateOngoing(title: s.title, endsAt: s.endsAt(now), paused: s.phase != SessionPhase.running);
+      _blockSub ??= _blocker.events().listen((e) {
+        final cur = state;
+        unawaited(_sessions.logBlock(runId: cur?.runId, platform: defaultTargetPlatform.name, label: e.label, category: e.category));
+      });
+    } catch (e) {
+      debugPrint('Blocker start failed: $e');
+    }
+  }
+
+  void _startTicker() {
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
+  }
+
+  Future<void> _onTick() async {
+    final s = state;
+    if (s == null) return;
+    final now = clock();
+    final next = SessionMachine.tick(s, now);
+    if (!identical(next, s)) {
+      final wasTimeUp = s.phase != SessionPhase.timeUp && next.phase == SessionPhase.timeUp;
+      final unblockEnded = s.emergencyUntil != null && next.emergencyUntil == null;
+      await _apply(next);
+      if (wasTimeUp) {
+        unawaited(Notifications.instance.show(_timeUpNotifId, "Time's up!", '${s.title}: wrap up or keep going.', payload: 'session'));
+      }
+      if (unblockEnded && next.phase != SessionPhase.ended) unawaited(_blocker.resumeBlocking());
+      if (s.phase == SessionPhase.onBreak && next.phase == SessionPhase.running) unawaited(_refreshOngoing());
+    } else if (now.difference(_lastPersist) > const Duration(seconds: 15)) {
+      await _persist(s);
+    }
+  }
+
+  Future<void> _apply(SessionState next) async {
+    state = next;
+    if (next.phase == SessionPhase.ended) {
+      await _finalize(next);
+    } else {
+      await _persist(next);
+    }
+  }
+
+  Future<void> _persist(SessionState s) async {
+    _lastPersist = clock();
+    final now = clock();
+    await _sessions.updateRun(
+      s.runId,
+      SessionRunsCompanion(
+        focusedSec: Value(s.focusedSec(now)),
+        overtimeSec: Value(s.overtimeSec(now)),
+        breakSec: Value(s.breakSec(now)),
+        stateJson: Value(s.encode()),
+      ),
+    );
+  }
+
+  Future<void> _refreshOngoing() async {
+    final s = state;
+    if (s == null) return;
+    final now = clock();
+    try {
+      await _blocker.updateOngoing(title: s.title, endsAt: s.endsAt(now), paused: s.phase != SessionPhase.running && s.phase != SessionPhase.overtime);
+    } catch (_) {}
+  }
+
+  Future<void> _scheduleTimeUp(SessionState s) async {
+    await Notifications.instance.cancel(_timeUpNotifId);
+    if (s.phase == SessionPhase.running || s.phase == SessionPhase.overtime) {
+      await Notifications.instance.schedule(_timeUpNotifId, s.endsAt(clock()), "Time's up!", '${s.title}: wrap up or keep going.', payload: 'session');
+    }
+  }
+
+  // ───── User actions ─────
+
+  Future<void> pause() => _act((s, now) => SessionMachine.pause(s, now));
+  Future<void> resume() => _act((s, now) => SessionMachine.resume(s, now));
+  Future<void> startBreak(int minutes) => _act((s, now) => SessionMachine.startBreak(s, now, minutes: minutes));
+  Future<void> endBreak() => _act((s, now) => SessionMachine.endBreak(s, now));
+  Future<void> keepGoing() => _act((s, now) => SessionMachine.keepGoing(s, now));
+
+  Future<void> _act(SessionState Function(SessionState, DateTime) f) async {
+    final s = state;
+    if (s == null) return;
+    final next = f(s, clock());
+    if (identical(next, s)) return;
+    await _apply(next);
+    await _scheduleTimeUp(next);
+    await _refreshOngoing();
+  }
+
+  /// D5: pause blocking for 30 min, keep the timer running. Returns false when no uses are left.
+  Future<bool> emergencyUnblock() async {
+    final s = state;
+    if (s == null) return false;
+    final now = clock();
+    if (await _sessions.emergencyLeft(now) <= 0) return false;
+    await _sessions.logEmergency(s.runId, 'unblock30');
+    await _apply(SessionMachine.emergencyUnblock(s, now, EmergencyRules.unblockDuration));
+    await _blocker.pauseBlocking(EmergencyRules.unblockDuration);
+    return true;
+  }
+
+  /// Ends the session now. Returns the run id for the summary screen.
+  Future<String?> end(EndReason reason) async {
+    final s = state;
+    if (s == null) return null;
+    if (reason == EndReason.emergencyEnd) await _sessions.logEmergency(s.runId, 'endSession');
+    final ended = SessionMachine.end(s, clock(), reason);
+    await _apply(ended);
+    return ended.runId;
+  }
+
+  Future<void> _finalize(SessionState s) async {
+    _ticker?.cancel();
+    final now = s.endedAt ?? clock();
+    final focusedSec = s.focusedSec(now);
+    final overtimeSec = s.overtimeSec(now);
+    final points = PointsRules.forSession(focusedMin: focusedSec ~/ 60, overtimeMin: overtimeSec ~/ 60);
+    final base = PointsRules.forSession(focusedMin: focusedSec ~/ 60);
+    var stepsDone = 0;
+    if (s.taskId != null) {
+      final t = await ref.read(tasksRepoProvider).getOne(s.taskId!);
+      stepsDone = t?.steps.where((x) => x.doneAt != null && !x.doneAt!.isBefore(s.startedAt)).length ?? 0;
+    }
+    await _sessions.updateRun(
+      s.runId,
+      SessionRunsCompanion(
+        endedAt: Value(now),
+        focusedSec: Value(focusedSec),
+        overtimeSec: Value(overtimeSec),
+        breakSec: Value(s.breakSec(now)),
+        endReason: Value((s.endReason ?? EndReason.completed).name),
+        pointsEarned: Value(points),
+        stepsDone: Value(stepsDone),
+        stateJson: const Value(null),
+      ),
+    );
+    await _sessions.addPoints(base, 'focus', refId: s.runId);
+    await _sessions.addPoints(points - base, 'overtime', refId: s.runId);
+    try {
+      await _blocker.stopBlocking();
+    } catch (_) {}
+    await Notifications.instance.cancel(_timeUpNotifId);
+    state = null;
+  }
+}

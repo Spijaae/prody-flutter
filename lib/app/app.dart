@@ -1,47 +1,68 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/theme/phase.dart';
-import '../core/theme/tokens.dart';
+import '../core/theme/app_theme.dart';
+import '../features/schedules/schedule_service.dart';
+import '../features/session/session_controller.dart';
+import '../platform/notifications.dart';
+import 'router.dart';
 
-/// Placeholder shell. M1 replaces this with MaterialApp.router + AppTheme + go_router.
-class ProdyApp extends StatelessWidget {
+class ProdyApp extends ConsumerStatefulWidget {
   const ProdyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Prody',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: PColors.navy, surface: PColors.bg),
-        scaffoldBackgroundColor: PColors.bg,
-        fontFamily: PFonts.lato,
-      ),
-      home: const _Hello(),
-    );
-  }
+  ConsumerState<ProdyApp> createState() => _ProdyAppState();
 }
 
-class _Hello extends StatelessWidget {
-  const _Hello();
+class _ProdyAppState extends ConsumerState<ProdyApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    Notifications.instance.tapped.addListener(_onNotificationTap);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await ref.read(sessionProvider.notifier).restore();
+      if (!mounted) return;
+      if (ref.read(sessionProvider) != null) ref.read(routerProvider).go('/session');
+      unawaited(ref.read(scheduleServiceProvider).sync());
+      _onNotificationTap();
+    });
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final phase = planningPhaseAt(DateTime.now());
-    return Scaffold(
-      body: DecoratedBox(
-        decoration: BoxDecoration(gradient: phase.gradient),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(PSpace.s20),
-            child: Text(
-              'Prody is ready to build.',
-              style: PText.title2.copyWith(color: phase.text),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
-      ),
-    );
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    Notifications.instance.tapped.removeListener(_onNotificationTap);
+    super.dispose();
   }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(ref.read(scheduleServiceProvider).sync());
+      unawaited(ref.read(scheduleServiceProvider).autoStartDue(context));
+    }
+  }
+
+  void _onNotificationTap() {
+    final p = Notifications.instance.tapped.value;
+    if (p == null) return;
+    Notifications.instance.tapped.value = null;
+    final router = ref.read(routerProvider);
+    if (p == 'session' && ref.read(sessionProvider) != null) {
+      router.go('/session');
+    } else if (p.startsWith('schedule:')) {
+      unawaited(ref.read(scheduleServiceProvider).startFromNotification(p.substring(9)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(
+        title: 'Prody',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        routerConfig: ref.watch(routerProvider),
+      );
 }

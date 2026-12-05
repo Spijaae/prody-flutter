@@ -79,7 +79,7 @@ Sizes are taken from the Figma screens (e.g. "Tasks" 39 px line, timer 76 px fra
 | `GlassChip` | `3536:3361` | "Blocked · Work apps" |
 | `ConfirmTypedSheet` | `3541:3833` / `3541:3702` | Typed phrase confirmation (red for delete) |
 | `SegmentedToggle` | `3536:3223` | List / Calendar, Week / Month |
-| Icons | `3517:1398`…`3517:1510` | 32 line icons (sun, tasks, timer, chart, me…); export as SVG into `assets/icons` and use `flutter_svg` |
+| Icons | Iconly (free set) | `PIcon(PIcons.x)` draws Iconly Light (Bold for the selected nav tab) from the bundled fonts in `assets/fonts/iconly` (MIT, via flutter_iconly). The five glyphs Iconly's free set lacks (sun, moon, pause, coffee, flag) fall back to the Figma SVGs in `assets/icons`. |
 
 ## Motion
 

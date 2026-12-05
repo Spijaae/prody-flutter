@@ -11,6 +11,7 @@ abstract final class PColors {
   static const ink = Color(0xFF1F2633);
   static const body = Color(0xFF484848);
   static const sub = Color(0xFF6B7280);
+  static const p4 = Color(0xFF8A94A6); // P4 bar/chip grey (Figma task card)
   static const line = Color(0xFFD6E1EA);
   static const bg = Color(0xFFF6F7F9);
   static const card = Color(0xFFFFFFFF);
@@ -41,14 +42,21 @@ abstract final class PColors {
         1 => red,
         2 => orange,
         3 => blue,
-        _ => sub,
+        _ => p4,
+      };
+
+  static String priorityWord(int p) => switch (p) {
+        1 => 'Do now',
+        2 => 'Schedule',
+        3 => 'Later',
+        _ => 'Someday',
       };
 
   static Color priorityTint(int p) => switch (p) {
         1 => pRed,
         2 => pOrange,
         3 => pBlue,
-        _ => bg,
+        _ => Color(0xFFEEF0F3),
       };
 }
 

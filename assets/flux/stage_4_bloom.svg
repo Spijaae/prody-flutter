@@ -1,0 +1,25 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="240" height="182" viewBox="0 0 240 182" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Flux growth">
+<circle id="Sun" cx="208" cy="32" r="32" fill="#E9CF7A"/>
+<g id="Body" filter="url(#filter0_i_0_11)">
+<path d="M120 8C144.678 8 165.179 25.8791 169.26 49.3906C187.123 53.8854 200.833 68.8263 203.518 87.3408C204.041 87.6698 204.557 88.0081 205.066 88.3564C222.55 90.8191 236 105.838 236 124C236 137.619 228.437 149.47 217.282 155.586C208.597 167.931 194.242 176 178 176H62C39.82 176 21.157 160.955 15.6514 140.515C8.48976 133.935 4 124.492 4 114C4 98.3129 14.0345 84.9717 28.0342 80.0391C29.0391 50.8379 52.4008 27.3151 81.5361 26.0537C90.7077 15.0232 104.533 8 120 8Z" fill="#CFE4F8"/>
+</g>
+<g id="Face">
+<path id="Vector" d="M80 142C86.0751 142 91 135.732 91 128C91 120.268 86.0751 114 80 114C73.9249 114 69 120.268 69 128C69 135.732 73.9249 142 80 142Z" fill="#1E3A8A"/>
+<path id="Vector_2" d="M160 142C166.075 142 171 135.732 171 128C171 120.268 166.075 114 160 114C153.925 114 149 120.268 149 128C149 135.732 153.925 142 160 142Z" fill="#1E3A8A"/>
+<path id="Vector_3" d="M108 139C116 146.333 124 146.333 132 139" stroke-width="7" stroke-linecap="round" stroke="#1E3A8A"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_i_0_11" x="4" y="2" width="232" height="174" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="-6"/>
+<feGaussianBlur stdDeviation="7"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.118 0 0 0 0 0.227 0 0 0 0 0.541 0 0 0 0.1 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_0_11"/>
+</filter>
+</defs>
+</svg>

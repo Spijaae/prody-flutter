@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+
+import '../theme/tokens.dart';
+import 'p_icon.dart';
+import 'sky.dart';
+
+class NavTab {
+  const NavTab(this.label, this.icon);
+  final String label;
+  final PIcons icon;
+}
+
+const navTabs = [
+  NavTab('Today', PIcons.home),
+  NavTab('Tasks', PIcons.tasks),
+  NavTab('Focus', PIcons.timer),
+  NavTab('Insights', PIcons.chart),
+  NavTab('Me', PIcons.me),
+];
+
+/// Floating glass pill nav (Figma 3536:3185). Selected tab = navy pill with icon + label.
+class NavPill extends StatelessWidget {
+  const NavPill({super.key, required this.index, required this.onSelect});
+
+  final int index;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) => Glass(
+        padding: const EdgeInsets.all(8),
+        child: SizedBox(
+          height: 48,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var i = 0; i < navTabs.length; i++) _Tab(tab: navTabs[i], selected: i == index, onTap: () => onSelect(i)),
+            ],
+          ),
+        ),
+      );
+}
+
+class _Tab extends StatelessWidget {
+  const _Tab({required this.tab, required this.selected, required this.onTap});
+
+  final NavTab tab;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = AnimatedContainer(
+      duration: PMotion.state,
+      curve: Curves.easeOutCubic,
+      padding: selected ? const EdgeInsets.fromLTRB(16, 12, 18, 12) : const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+      decoration: BoxDecoration(
+        color: selected ? PColors.navy : Colors.transparent,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PIcon(tab.icon, bold: selected, color: selected ? PColors.onNight : PColors.ink),
+          if (selected) ...[
+            const SizedBox(width: 8),
+            Text(tab.label, style: PText.bodyStrong.copyWith(fontSize: 15, fontWeight: FontWeight.w700, color: PColors.onNight)),
+          ],
+        ],
+      ),
+    );
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: tab.label,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: selected ? '' : tab.label,
+        child: InkWell(borderRadius: BorderRadius.circular(24), onTap: onTap, child: body),
+      ),
+    );
+  }
+}
