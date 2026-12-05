@@ -274,7 +274,7 @@ class _BlockedChip extends ConsumerWidget {
       label = 'Timer only on this device';
       icon = PIcons.timer;
     } else if (info.status != BlockerStatus.ready) {
-      label = 'Blocking is off · Fix';
+      label = info.status == BlockerStatus.stopped ? 'Blocking stopped · Turn off and on' : 'Blocking is off · Fix';
       icon = PIcons.shield;
       onTap = () async {
         await ref.read(appBlockerProvider).requestPermission();

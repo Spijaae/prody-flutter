@@ -1,13 +1,17 @@
 package com.prody.prody
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 
 /**
  * Watches which app comes to the front (window-state changes only; no window content is read)
@@ -18,9 +22,44 @@ class BlockerService : AccessibilityService() {
     private var lastShieldPkg: String? = null
     private var lastShieldAt = 0L
 
+    private val handler = Handler(Looper.getMainLooper())
+    private var lastForeground: String? = null
+    private var wasBlocking = false
+
+    /** Every 2 s: when blocking switches on (session start, end of pause/break/unblock), cover the app already open. */
+    private val watch = object : Runnable {
+        override fun run() {
+            try {
+                val now = BlockerState.isBlocking()
+                if (now && !wasBlocking) recheck()
+                wasBlocking = now
+            } catch (e: Throwable) {
+                CrashLog.write(this@BlockerService, "BlockerService watch failed", e)
+            }
+            handler.postDelayed(this, 2000)
+        }
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         BlockerState.load(this)
+        instance = this
+        wasBlocking = BlockerState.isBlocking()
+        handler.removeCallbacks(watch)
+        handler.postDelayed(watch, 2000)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(watch)
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
+    /** Shields the app in front right now, if it is blocked. */
+    fun recheck() {
+        val pkg = lastForeground ?: return
+        lastShieldAt = 0L
+        maybeShield(pkg)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -52,6 +91,12 @@ class BlockerService : AccessibilityService() {
     private fun handle(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        // Keyboards and the notification shade fire events on top of the app; they don't change what's in front.
+        if (pkg !in overlays && !pkg.contains("inputmethod")) lastForeground = pkg
+        maybeShield(pkg)
+    }
+
+    private fun maybeShield(pkg: String) {
         if (pkg == packageName || pkg in neverBlock || pkg == homePackage()) return
         BlockerState.load(this)
         if (!BlockerState.isBlocking()) return
@@ -87,6 +132,11 @@ class BlockerService : AccessibilityService() {
     override fun onInterrupt() {}
 
     companion object {
+        /** The running service (same process as the app), or null when Android hasn't bound it. */
+        @Volatile var instance: BlockerService? = null
+
+        private val overlays = setOf("com.android.systemui")
+
         /** System surfaces that must never be covered, so the phone stays usable. */
         private val neverBlock = setOf(
             "com.android.systemui",
@@ -102,6 +152,21 @@ class BlockerService : AccessibilityService() {
             "com.android.packageinstaller",
             "com.google.android.packageinstaller",
         )
+
+        /**
+         * "ready": switched on and actually running. "stopped": switched on in Settings but Android
+         * isn't running it (it crashed, or the phone's battery manager stopped it): it must be
+         * turned off and on again. "needsPermission": switched off.
+         */
+        fun status(c: Context): String {
+            if (!isEnabled(c)) return "needsPermission"
+            if (instance != null) return "ready"
+            val am = c.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+            val me = ComponentName(c, BlockerService::class.java)
+            val bound = am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+                .any { ComponentName.unflattenFromString(it.id) == me }
+            return if (bound) "ready" else "stopped"
+        }
 
         /** Settings may store "pkg/.BlockerService" or "pkg/pkg.BlockerService": compare parsed names. */
         fun isEnabled(c: Context): Boolean {

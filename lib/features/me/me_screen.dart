@@ -28,6 +28,9 @@ import '../session/session_controller.dart';
 import '../today/setup_service.dart';
 
 final _blockerStatusProvider = FutureProvider.autoDispose<BlockerStatus>((ref) async {
+  // Re-check when coming back from Android settings.
+  final life = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(life.dispose);
   try {
     return await ref.read(appBlockerProvider).status();
   } catch (_) {
@@ -169,6 +172,7 @@ class MeScreen extends ConsumerWidget {
                   null => '…',
                   BlockerStatus.ready => 'On',
                   BlockerStatus.notSupported => 'Not on this device',
+                  BlockerStatus.stopped => 'Stopped · Fix',
                   _ => 'Off · Fix',
                 },
                 onTap: blocker == null || blocker == BlockerStatus.ready || blocker == BlockerStatus.notSupported

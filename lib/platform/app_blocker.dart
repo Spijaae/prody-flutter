@@ -8,7 +8,9 @@ import '../data/db.dart';
 import 'categories.dart';
 import 'windows_blocker.dart';
 
-enum BlockerStatus { notSupported, needsPermission, ready }
+/// [stopped]: switched on in Settings, but Android isn't running the blocker (after a crash, or
+/// the phone's battery manager stopped it). Turning it off and on again fixes it.
+enum BlockerStatus { notSupported, needsPermission, stopped, ready }
 
 /// An app the user can pick for a block list.
 class PickableApp {
@@ -123,6 +125,7 @@ class AndroidBlocker extends AppBlocker {
     return switch (s) {
       'ready' => BlockerStatus.ready,
       'needsPermission' => BlockerStatus.needsPermission,
+      'stopped' => BlockerStatus.stopped,
       _ => BlockerStatus.notSupported,
     };
   }

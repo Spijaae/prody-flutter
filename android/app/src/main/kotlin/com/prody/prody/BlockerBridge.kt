@@ -44,9 +44,9 @@ class BlockerBridge(private val ctx: Context, messenger: BinaryMessenger) : Meth
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         try {
             when (call.method) {
-                "status" -> result.success(if (BlockerService.isEnabled(ctx)) "ready" else "needsPermission")
+                "status" -> result.success(BlockerService.status(ctx))
                 "requestPermission" -> {
-                    if (BlockerService.isEnabled(ctx)) {
+                    if (BlockerService.status(ctx) == "ready") {
                         result.success(true)
                     } else {
                         openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -65,6 +65,7 @@ class BlockerBridge(private val ctx: Context, messenger: BinaryMessenger) : Meth
                     BlockerState.systemCategories = (call.argument<List<Int>>("systemCategories") ?: emptyList()).toSet()
                     BlockerState.categoryTitles = call.argument<Map<String, String>>("categoryTitles") ?: emptyMap()
                     BlockerState.save(ctx)
+                    BlockerService.instance?.recheck()
                     result.success(null)
                 }
                 "pauseBlocking" -> {
@@ -75,6 +76,7 @@ class BlockerBridge(private val ctx: Context, messenger: BinaryMessenger) : Meth
                 "resumeBlocking" -> {
                     BlockerState.pausedUntil = 0L
                     BlockerState.save(ctx)
+                    BlockerService.instance?.recheck()
                     result.success(null)
                 }
                 "stopBlocking" -> {

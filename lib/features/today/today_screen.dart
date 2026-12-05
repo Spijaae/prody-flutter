@@ -33,6 +33,9 @@ class _UpNext {
 }
 
 final _blockerStatusProvider = FutureProvider<BlockerStatus>((ref) async {
+  // Re-check when coming back from Android settings.
+  final life = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(life.dispose);
   try {
     return await ref.watch(appBlockerProvider).status();
   } catch (_) {
@@ -125,11 +128,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         ),
         const SizedBox(height: 10),
       ],
-      if (blocker == BlockerStatus.needsPermission && settings.onboardingDone) ...[
+      if ((blocker == BlockerStatus.needsPermission || blocker == BlockerStatus.stopped) && settings.onboardingDone) ...[
         AlertCard(
           icon: PIcons.shield,
-          title: 'Blocking is off',
-          subtitle: "Sessions run, but apps aren't blocked.",
+          title: blocker == BlockerStatus.stopped ? 'Blocking stopped' : 'Blocking is off',
+          subtitle: blocker == BlockerStatus.stopped
+              ? 'Android stopped the blocker. In Accessibility, turn Prody off, then on.'
+              : "Sessions run, but apps aren't blocked.",
           action: 'Fix',
           color: PColors.pRed,
           accent: PColors.red,
