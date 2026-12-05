@@ -23,6 +23,32 @@ Since the app is sideloaded for personal use, Play's Accessibility policy doesn'
 - App picker: `PackageManager.getInstalledApplications` filtered to launchable apps, with icons; categories from `ApplicationInfo.category`.
 - Install: `flutter run` over USB, or `flutter build apk --release` and copy the APK. Allow "install unknown apps" once.
 
+### How it is built (milestone 5)
+
+- `android/app/src/main/kotlin/com/prody/prody/`:
+  - `BlockerService` — AccessibilityService listening to window-state changes only (`canRetrieveWindowContent=false`). When a blocked package comes to the front during a session it opens the shield. System surfaces (System UI, Settings, phone/dialer, permission screens) are never blocked.
+  - `ShieldActivity` — native D4 shield: category title, "N minutes into <session>. Your note: …", **Back to focus** and **I really need it** (opens `/session?exit=1` in Prody). Back goes to the home screen.
+  - `BlockerState` — the active plan, saved in SharedPreferences so blocking survives Prody being killed. Safety stop: blocking ends 65 min after the planned end even if Prody never says so.
+  - `OngoingNotifier` — ongoing "Focus" notification with a countdown chronometer (Android stand-in for the Live Activity).
+  - `BlockerBridge` — `MethodChannel('prody/blocker')` + `EventChannel('prody/blocker/events')`; blocked-app events are queued while Flutter isn't listening.
+- The app picker lists launchable apps through a `<queries>` launcher intent, so `QUERY_ALL_PACKAGES` is not needed.
+
+### Installing the APK on your phone
+
+1. Copy `app-release.apk` to the phone and open it; allow "Install unknown apps" for the file manager when asked.
+2. Open Prody → **Allow blocking** → Settings opens on Accessibility → **Prody** → turn it on.
+3. **Android 13+ "Restricted setting"**: sideloaded apps can't enable Accessibility at first. If the switch is greyed out: Settings → Apps → Prody → ⋮ (top right) → **Allow restricted settings**, then repeat step 2.
+4. Allow notifications when asked. For on-time scheduled sessions, also keep Prody out of battery optimisation (Settings → Apps → Prody → Battery → Unrestricted).
+
+### Building the APK
+
+```bash
+flutter build apk --release --target-platform android-arm64   # ~25 MB, most phones
+flutter build apk --release                                    # universal, ~68 MB
+```
+
+`compileSdk` is pinned to 37 because `flutter_local_notifications` 23 and `androidx.core` 1.19 require it.
+
 ## iPhone
 
 ### What iOS allows

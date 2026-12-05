@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Prody</string>
+    <string name="accessibility_description">Prody checks which app is open only while a focus session runs, and covers the apps on your block list. It reads no text and sends nothing anywhere.</string>
+</resources>

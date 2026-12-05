@@ -177,6 +177,16 @@ class AndroidBlocker extends AppBlocker {
         );
       }).asBroadcastStream();
 
+  /// Routes sent by the native side: the shield's buttons and the ongoing notification.
+  /// [onRoute] gets "/session" or "/session?exit=1". Also delivers a route that cold-started the app.
+  static Future<void> listenForRoutes(void Function(String route) onRoute) async {
+    _ch.setMethodCallHandler((call) async {
+      if (call.method == 'openRoute' && call.arguments is String) onRoute(call.arguments as String);
+    });
+    final pending = await _ch.invokeMethod<String>('takePendingRoute');
+    if (pending != null) onRoute(pending);
+  }
+
   /// Opens the Android settings page for exact alarms / battery so schedules fire on time.
   static Future<void> openSetting(String which) => _ch.invokeMethod('openSetting', {'which': which});
 }

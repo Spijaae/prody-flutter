@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
 import '../features/schedules/schedule_service.dart';
 import '../features/session/session_controller.dart';
+import '../platform/app_blocker.dart';
 import '../platform/notifications.dart';
 import 'router.dart';
 
@@ -28,6 +30,9 @@ class _ProdyAppState extends ConsumerState<ProdyApp> with WidgetsBindingObserver
       if (ref.read(sessionProvider) != null) ref.read(routerProvider).go('/session');
       unawaited(ref.read(scheduleServiceProvider).sync());
       _onNotificationTap();
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        unawaited(AndroidBlocker.listenForRoutes(_openNativeRoute));
+      }
     });
   }
 
@@ -44,6 +49,12 @@ class _ProdyAppState extends ConsumerState<ProdyApp> with WidgetsBindingObserver
       unawaited(ref.read(scheduleServiceProvider).sync());
       unawaited(ref.read(scheduleServiceProvider).autoStartDue(context));
     }
+  }
+
+  /// From the native shield / ongoing notification. Only session routes are accepted.
+  void _openNativeRoute(String route) {
+    if (!mounted || !route.startsWith('/session')) return;
+    ref.read(routerProvider).go(ref.read(sessionProvider) != null ? route : '/today');
   }
 
   void _onNotificationTap() {

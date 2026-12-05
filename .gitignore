@@ -29,3 +29,4 @@ ios/Flutter/ephemeral/
 
 # Claude Code local settings
 .claude/settings.local.json
+/dist/
