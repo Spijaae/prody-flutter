@@ -6,6 +6,8 @@ abstract final class PColors {
   // Brand
   static const navy = Color(0xFF1E3A8A);
   static const navyD = Color(0xFF10245E);
+  static const butter = Color(0xFFE9CF7A); // app icon ground, rewards (brand board 3515:1320)
+  static const fluxBlue = Color(0xFFCFE4F8); // Flux body
 
   // Neutrals
   static const ink = Color(0xFF1F2633);

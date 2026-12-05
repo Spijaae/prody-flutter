@@ -12,6 +12,7 @@ import '../features/insights/insights_screen.dart';
 import '../features/me/me_screen.dart';
 import '../features/onboarding/onboarding_screens.dart';
 import '../features/schedules/schedule_screen.dart';
+import '../features/session/session_mini_bar.dart';
 import '../features/session/session_screen.dart';
 import '../features/session/shield_screen.dart';
 import '../features/session/summary_screen.dart';
@@ -68,9 +69,15 @@ class _Shell extends StatelessWidget {
         bottomNavigationBar: SafeArea(
           minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: PhoneColumn(
-            child: NavPill(
-              index: shell.currentIndex,
-              onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SessionMiniBar(),
+                NavPill(
+                  index: shell.currentIndex,
+                  onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+                ),
+              ],
             ),
           ),
         ),

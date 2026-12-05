@@ -80,7 +80,9 @@ abstract class AppBlocker {
   Stream<BlockEvent> events();
 
   /// Ongoing "Focus · mm:ss left" indicator (Android foreground service).
-  Future<void> updateOngoing({required String title, required DateTime endsAt, required bool paused}) async {}
+  /// The ongoing "island" notification. [status] is focus, overtime, paused or break;
+  /// [countTo] is what the countdown counts to (session end, or break end).
+  Future<void> updateOngoing({required String title, required DateTime endsAt, required String status, DateTime? countTo, int progress = 0}) async {}
 
   static AppBlocker create() {
     if (kIsWeb) return NoopBlocker();
@@ -161,8 +163,14 @@ class AndroidBlocker extends AppBlocker {
   Future<void> stopBlocking() => _ch.invokeMethod('stopBlocking');
 
   @override
-  Future<void> updateOngoing({required String title, required DateTime endsAt, required bool paused}) =>
-      _ch.invokeMethod('updateOngoing', {'title': title, 'endsAt': endsAt.millisecondsSinceEpoch, 'paused': paused});
+  Future<void> updateOngoing({required String title, required DateTime endsAt, required String status, DateTime? countTo, int progress = 0}) =>
+      _ch.invokeMethod('updateOngoing', {
+        'title': title,
+        'endsAt': endsAt.millisecondsSinceEpoch,
+        'countTo': (countTo ?? endsAt).millisecondsSinceEpoch,
+        'status': status,
+        'progress': progress,
+      });
 
   @override
   Stream<BlockEvent> events() => _events ??= _ev.receiveBroadcastStream().map((e) {

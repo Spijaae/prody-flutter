@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prody/app/app.dart';
+import 'package:prody/app/router.dart';
 import 'package:prody/data/db.dart';
 import 'package:prody/data/providers.dart';
 import 'package:prody/data/settings_repo.dart';
@@ -76,6 +77,36 @@ void main() {
     expect(s, isNotNull);
     expect(find.text('Hold to pause'), findsWidgets);
     expect(blocker.calls, contains('start'));
+
+    // Pause and breaks unblock apps; resuming blocks again.
+    final ctl = container.read(sessionProvider.notifier);
+    await t.runAsync(ctl.pause);
+    expect(blocker.calls.last, 'pause');
+    await t.runAsync(ctl.resume);
+    expect(blocker.calls.last, 'resume');
+    await t.runAsync(() => ctl.startBreak(5));
+    expect(blocker.calls.last, 'pause');
+    await t.runAsync(ctl.endBreak);
+    expect(blocker.calls.last, 'resume');
+
+    // The session island floats above the nav pill on the tabs.
+    container.read(routerProvider).go('/today');
+    for (var i = 0; i < 4; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    final island = t.getRect(find.text('Focusing · apps blocked'));
+    final navNow = t.getRect(find.bySemanticsLabel('Focus').last);
+    expect(island.bottom, lessThan(navNow.top));
+    expect(island.bottom, greaterThan(navNow.top - 80));
+
+    // Tapping the island returns to the running session.
+    await t.tap(find.text('Focusing · apps blocked'));
+    for (var i = 0; i < 4; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Hold to pause'), findsWidgets);
 
     await t.runAsync(() => container.read(sessionProvider.notifier).end(EndReason.completed));
     for (var i = 0; i < 6; i++) {

@@ -119,7 +119,7 @@ class _ListView extends ConsumerWidget {
             return da.compareTo(db);
           });
         return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 120),
+          padding: EdgeInsets.fromLTRB(20, 22, 20, MediaQuery.paddingOf(context).bottom + PSpace.s24),
           children: [
             _QuickAddField(onTap: () => showQuickAdd(context, ref)),
             const SizedBox(height: 16),
@@ -326,7 +326,7 @@ class _CalendarView extends ConsumerWidget {
         Expanded(
           child: SingleChildScrollView(
             controller: ScrollController(initialScrollOffset: ((now.hour - _firstHour - 1).clamp(0, 18)) * _hourH),
-            padding: const EdgeInsets.only(bottom: 120),
+            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + PSpace.s24),
             child: SizedBox(
               height: (_lastHour - _firstHour) * _hourH,
               child: LayoutBuilder(

@@ -90,7 +90,13 @@ class BlockerBridge(private val ctx: Context, messenger: BinaryMessenger) : Meth
                         BlockerState.endsAt = endsAt
                         BlockerState.save(ctx)
                     }
-                    OngoingNotifier.show(ctx, call.argument<String>("title") ?: "Focus", endsAt, call.argument<Boolean>("paused") ?: false)
+                    OngoingNotifier.show(
+                        ctx,
+                        call.argument<String>("title") ?: "Focus",
+                        call.long("countTo") ?: endsAt,
+                        call.argument<String>("status") ?: "focus",
+                        call.argument<Int>("progress") ?: 0,
+                    )
                     result.success(null)
                 }
                 "openSetting" -> {

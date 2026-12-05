@@ -7,6 +7,7 @@ import '../../core/theme/phase.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/flux.dart';
+import '../../core/widgets/logo.dart';
 import '../../core/widgets/misc.dart';
 import '../../core/widgets/p_icon.dart';
 import '../../core/widgets/sky.dart';
@@ -84,7 +85,7 @@ class WelcomeScreen extends StatelessWidget {
         primary: PrimaryButton(label: 'Get started', onPressed: () => context.go('/onboarding/name')),
         child: Column(
           children: [
-            Text('Prody', style: PText.title1.copyWith(fontSize: 40, color: PColors.navy), textAlign: TextAlign.center),
+            const PLogo(fontSize: 40, mark: false),
             const SizedBox(height: 6),
             Text('A calm planner that blocks distractions while you focus.', style: PText.body.copyWith(color: PColors.body), textAlign: TextAlign.center),
           ],

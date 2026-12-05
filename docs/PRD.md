@@ -34,8 +34,8 @@ Personal build, MVP. Audience: the owner, an adult who plans in the morning and 
 
 ### 3.2 Running (C3)
 - Shows task name, current step, a progress ring, the time left, the end time and a "Blocked" chip with the block-list name.
-- Pause requires **press and hold** (≈1 s). A paused session keeps apps blocked.
-- **Breaks** (C4): the user picks the length (default 5 min). Apps stay blocked during a break. "End break early" returns to focus.
+- Pause requires **press and hold** (≈1 s). A paused session **unblocks apps** until the user resumes (if Prody is closed while paused, blocking returns after 3 hours at the latest).
+- **Breaks** (C4): the user picks the length (default 5 min). Apps are **unblocked during a break** and blocked again when it ends, even if Prody is closed. "End break early" returns to focus.
 
 ### 3.3 Ending
 - At planned end the app **always notifies** (C5): "Wrap up" or "Keep going".

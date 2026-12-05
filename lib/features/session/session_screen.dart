@@ -235,7 +235,7 @@ class _RunningView extends ConsumerWidget {
           child: Text(big, style: PText.display.copyWith(fontSize: 76, height: 1.1, color: PColors.onNight)),
         ),
         const SizedBox(height: 4),
-        Text(paused ? 'Paused · apps stay blocked' : sub, style: PText.body.copyWith(color: PColors.onNightSub), textAlign: TextAlign.center),
+        Text(paused ? 'Paused · apps unblocked until you resume' : sub, style: PText.body.copyWith(color: PColors.onNightSub), textAlign: TextAlign.center),
         const SizedBox(height: 18),
         _BlockedChip(s: s, now: now),
         const Spacer(),
@@ -399,7 +399,7 @@ class _HoldToPauseState extends State<_HoldToPause> with SingleTickerProviderSta
       );
 }
 
-/// C4: Flux with mug, break countdown, apps still blocked.
+/// C4: Flux with mug, break countdown. Apps are unblocked until the break ends.
 class _BreakView extends ConsumerWidget {
   const _BreakView({required this.s, required this.now});
   final SessionState s;
@@ -414,7 +414,7 @@ class _BreakView extends ConsumerWidget {
         const Spacer(),
         const FluxArt(mood: FluxMood.onBreak, width: 220, bob: true),
         const SizedBox(height: 20),
-        const FluxBubble('Stretch, sip some water. I’ll keep your apps blocked.', night: true),
+        const FluxBubble('Stretch, sip some water. Your apps are free until the break ends.', night: true),
         const SizedBox(height: 24),
         Text(Fmt.clock(left), style: PText.display.copyWith(fontSize: 64, color: PColors.onNight)),
         Text('break left · ${Fmt.duration(s.focusedSec(now) ~/ 60)} focused so far', style: PText.body.copyWith(color: PColors.onNightSub)),
@@ -427,9 +427,9 @@ class _BreakView extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const PIcon(PIcons.lock, size: 16, color: PColors.onNight),
+              const PIcon(PIcons.shield, size: 16, color: PColors.onNight),
               const SizedBox(width: 8),
-              Text('Still blocked', style: PText.caption.copyWith(fontWeight: FontWeight.w700, color: PColors.onNight)),
+              Text('Apps unblocked · back after the break', style: PText.caption.copyWith(fontWeight: FontWeight.w700, color: PColors.onNight)),
             ],
           ),
         ),

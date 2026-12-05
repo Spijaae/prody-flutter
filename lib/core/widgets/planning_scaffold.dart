@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
@@ -54,7 +56,13 @@ class PlanningScaffold extends StatelessWidget {
                       color: night ? const Color(0xFF16307A) : PColors.bg,
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(PRadius.r32)),
                     ),
-                    padding: EdgeInsets.fromLTRB(PSpace.s20, 22, PSpace.s20, bottom != null ? 24 : bottomPadding),
+                    // Under the shell, padding.bottom = nav pill (+ session island) height.
+                    padding: EdgeInsets.fromLTRB(
+                      PSpace.s20,
+                      22,
+                      PSpace.s20,
+                      bottom != null ? 24 : math.max(bottomPadding, MediaQuery.paddingOf(context).bottom + PSpace.s24),
+                    ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
                   ),
                 ),

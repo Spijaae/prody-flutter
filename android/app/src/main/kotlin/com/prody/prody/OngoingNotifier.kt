@@ -6,19 +6,35 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Build
 
-/** Ongoing "Focus · counting down" notification with a chronometer (Android stand-in for D3). */
+/**
+ * The focus "island": one ongoing notification with a live countdown.
+ *
+ * On Android 16+ it is requested as a promoted Live Update, so the system shows it as a
+ * status-bar chip, and OEM islands that read Live Updates (e.g. vivo Origin Island,
+ * HyperOS island) can pick it up. On older versions it is a normal ongoing notification.
+ */
 object OngoingNotifier {
     private const val CHANNEL = "prody_ongoing"
     private const val ID = 4242
+    private const val NAVY = 0xFF1E3A8A.toInt()
 
-    fun show(c: Context, title: String, endsAt: Long, paused: Boolean) {
+    /**
+     * [status]: "focus", "overtime", "paused" or "break".
+     * [countTo]: the moment the chronometer counts down to (session end, or break end).
+     * [progress]: 0–100 of the planned session.
+     */
+    fun show(c: Context, title: String, countTo: Long, status: String, progress: Int) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // DEFAULT importance (silent): Live Updates are not promoted from LOW/MIN channels.
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Focus in progress", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Shows time left while a focus session runs"
+                NotificationChannel(CHANNEL, "Focus in progress", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "Live countdown while a focus session runs"
+                    setSound(null, null)
+                    enableVibration(false)
                     setShowBadge(false)
                 }
             )
@@ -28,23 +44,49 @@ object OngoingNotifier {
             Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(MainActivity.EXTRA_ROUTE, "/session"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val resting = status == "paused" || status == "break"
+        val text = when (status) {
+            "paused" -> "Paused · apps unblocked until you resume"
+            "break" -> "On a break · apps unblocked"
+            "overtime" -> "Overtime · apps blocked"
+            else -> "Focusing · apps blocked"
+        }
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(c, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(c)
-        b.setSmallIcon(R.mipmap.ic_launcher)
+        b.setSmallIcon(R.drawable.ic_stat_flux)
+            .setColor(NAVY)
             .setContentTitle(title)
-            .setContentText(if (paused) "Paused · apps stay blocked" else "Focusing · apps blocked")
+            .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
             .setCategory(Notification.CATEGORY_PROGRESS)
-        if (!paused && endsAt > System.currentTimeMillis() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(endsAt).setShowWhen(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+
+        val counting = status != "paused" && status != "overtime" && countTo > System.currentTimeMillis()
+        if (counting && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(countTo).setShowWhen(true)
         } else {
             b.setShowWhen(false)
         }
+
+        if (Build.VERSION.SDK_INT >= 36) {
+            // Live Update: progress bar in the shade, short text in the chip/island when not counting.
+            val style = Notification.ProgressStyle()
+                .setProgress(progress.coerceIn(0, 100))
+                .setStyledByProgress(false)
+                .setProgressTrackerIcon(Icon.createWithResource(c, R.drawable.ic_stat_flux))
+                .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100).setColor(NAVY)))
+            b.setStyle(style)
+            b.setRequestPromotedOngoing(true)
+            if (!counting) b.setShortCriticalText(if (resting) (if (status == "break") "Break" else "Paused") else "Focus")
+        } else if (!resting && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            b.setProgress(100, progress.coerceIn(0, 100), false)
+        }
+
         try {
             nm.notify(ID, b.build())
         } catch (e: SecurityException) {
-            // POST_NOTIFICATIONS not granted: the session still runs, just without the indicator.
+            // POST_NOTIFICATIONS not granted: the session still runs, just without the island.
         }
     }
 

@@ -111,18 +111,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     );
 
     final children = <Widget>[
-      if (session != null) ...[
-        AlertCard(
-          icon: PIcons.timer,
-          title: 'Focus running · ${session.title}',
-          subtitle: 'Tap to return to your session.',
-          action: 'Open',
-          color: PColors.pBlue,
-          accent: PColors.navy,
-          onAction: () => context.go('/session'),
-        ),
-        const SizedBox(height: 10),
-      ],
+      // A running session shows as the island above the nav pill (SessionMiniBar).
       for (final (s, t) in missed) ...[
         AlertCard(
           icon: PIcons.clock,

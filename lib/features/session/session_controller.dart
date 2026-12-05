@@ -19,6 +19,10 @@ final sessionProvider = NotifierProvider<SessionController, SessionState?>(Sessi
 
 /// The heart of focus: owns the active session, persists it every 15 s and on every
 /// transition, drives blocking and notifications. Time always comes from timestamps.
+/// A paused session unblocks for at most this long. The pause itself has no limit, but if
+/// Prody is killed while paused, blocking comes back on its own after this.
+const _pauseUnblockCap = Duration(hours: 3);
+
 class SessionController extends Notifier<SessionState?> {
   Timer? _ticker;
   StreamSubscription<BlockEvent>? _blockSub;
@@ -110,11 +114,9 @@ class SessionController extends Notifier<SessionState?> {
       // the moment the Accessibility service is switched on, mid-session included.
       if (await _blocker.status() != BlockerStatus.notSupported) {
         await _blocker.startBlocking(plan);
-        if (s.emergencyUntil != null && now.isBefore(s.emergencyUntil!)) {
-          await _blocker.pauseBlocking(s.emergencyUntil!.difference(now));
-        }
+        await _syncBlocking(s);
       }
-      await _blocker.updateOngoing(title: s.title, endsAt: s.endsAt(now), paused: s.phase != SessionPhase.running);
+      await _pushOngoing(s);
       _blockSub ??= _blocker.events().listen((e) {
         final cur = state;
         unawaited(_sessions.logBlock(runId: cur?.runId, platform: defaultTargetPlatform.name, label: e.label, category: e.category));
@@ -141,11 +143,13 @@ class SessionController extends Notifier<SessionState?> {
       if (wasTimeUp) {
         unawaited(Notifications.instance.show(_timeUpNotifId, "Time's up!", '${s.title}: wrap up or keep going.', payload: 'session'));
       }
-      if (unblockEnded && next.phase != SessionPhase.ended) unawaited(_blocker.resumeBlocking());
+      final restChanged = isResting(s.phase) != isResting(next.phase);
+      if ((unblockEnded || restChanged) && next.phase != SessionPhase.ended) unawaited(_syncBlocking(next));
       if (s.phase == SessionPhase.onBreak && next.phase == SessionPhase.running) unawaited(_refreshOngoing());
     } else if (now.difference(_lastPersist) > const Duration(seconds: 15)) {
       await _persist(s);
     }
+    if (now.second == 0 && s.phase == SessionPhase.running) unawaited(_refreshOngoing());
   }
 
   Future<void> _apply(SessionState next) async {
@@ -174,10 +178,26 @@ class SessionController extends Notifier<SessionState?> {
   Future<void> _refreshOngoing() async {
     final s = state;
     if (s == null) return;
-    final now = clock();
     try {
-      await _blocker.updateOngoing(title: s.title, endsAt: s.endsAt(now), paused: s.phase != SessionPhase.running && s.phase != SessionPhase.overtime);
+      await _pushOngoing(s);
     } catch (_) {}
+  }
+
+  Future<void> _pushOngoing(SessionState s) {
+    final now = clock();
+    final status = switch (s.phase) {
+      SessionPhase.paused => 'paused',
+      SessionPhase.onBreak => 'break',
+      SessionPhase.overtime || SessionPhase.timeUp => 'overtime',
+      _ => 'focus',
+    };
+    return _blocker.updateOngoing(
+      title: s.title,
+      endsAt: s.endsAt(now),
+      status: status,
+      countTo: s.phase == SessionPhase.onBreak ? now.add(Duration(seconds: s.breakRemainingSec(now))) : null,
+      progress: (s.progress(now) * 100).round().clamp(0, 100),
+    );
   }
 
   Future<void> _scheduleTimeUp(SessionState s) async {
@@ -201,8 +221,31 @@ class SessionController extends Notifier<SessionState?> {
     final next = f(s, clock());
     if (identical(next, s)) return;
     await _apply(next);
+    if (isResting(s.phase) != isResting(next.phase) && next.phase != SessionPhase.ended) await _syncBlocking(next);
     await _scheduleTimeUp(next);
     await _refreshOngoing();
+  }
+
+  /// Pause and breaks are rest: apps unblock and come back when focus resumes (PRD 3.2).
+  static bool isResting(SessionPhase p) => p == SessionPhase.paused || p == SessionPhase.onBreak;
+
+  /// Makes the OS blocker match the session: off while resting or during an emergency unblock.
+  Future<void> _syncBlocking(SessionState s) async {
+    final now = clock();
+    try {
+      if (s.phase == SessionPhase.onBreak) {
+        // Until the break ends, so blocking returns on its own even if Prody is closed.
+        await _blocker.pauseBlocking(Duration(seconds: s.breakRemainingSec(now) + 2));
+      } else if (s.phase == SessionPhase.paused) {
+        await _blocker.pauseBlocking(_pauseUnblockCap);
+      } else if (s.emergencyUntil != null && now.isBefore(s.emergencyUntil!)) {
+        await _blocker.pauseBlocking(s.emergencyUntil!.difference(now));
+      } else {
+        await _blocker.resumeBlocking();
+      }
+    } catch (e) {
+      debugPrint('Blocker sync failed: $e');
+    }
   }
 
   /// D5: pause blocking for 30 min, keep the timer running. Returns false when no uses are left.
@@ -212,8 +255,9 @@ class SessionController extends Notifier<SessionState?> {
     final now = clock();
     if (await _sessions.emergencyLeft(now) <= 0) return false;
     await _sessions.logEmergency(s.runId, 'unblock30');
-    await _apply(SessionMachine.emergencyUnblock(s, now, EmergencyRules.unblockDuration));
-    await _blocker.pauseBlocking(EmergencyRules.unblockDuration);
+    final next = SessionMachine.emergencyUnblock(s, now, EmergencyRules.unblockDuration);
+    await _apply(next);
+    await _syncBlocking(next);
     return true;
   }
 
