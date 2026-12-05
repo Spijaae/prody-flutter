@@ -41,11 +41,13 @@ class ShieldScreen extends ConsumerWidget {
                   const Spacer(),
                   const FluxArt(mood: FluxMood.focused, width: 180, bob: true),
                   const SizedBox(height: 28),
-                  Semantics(header: true, child: Text(title, style: PText.title1.copyWith(fontSize: 28, color: PColors.onNight), textAlign: TextAlign.center)),
+                  Semantics(
+                      header: true,
+                      child: Text(title, style: PText.title1.copyWith(fontSize: 28, color: PColors.onNight), textAlign: TextAlign.center)),
                   const SizedBox(height: 12),
                   Text(subtitle, style: PText.body.copyWith(color: PColors.onNightSub), textAlign: TextAlign.center),
                   const Spacer(),
-                  PrimaryButton(label: 'Back to focus', onPressed: () => context.go(s == null ? '/today' : '/session')),
+                  PrimaryButton.onNight(label: 'Back to focus', onPressed: () => context.go(s == null ? '/today' : '/session')),
                   const SizedBox(height: 10),
                   if (s != null)
                     SecondaryButton(

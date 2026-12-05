@@ -98,24 +98,16 @@ class MeScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 24),
-        const SectionHeader('Settings'),
+        const SectionHeader('Your day'),
         PCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Column(
             children: [
-              SettingRow(icon: PIcons.user, label: 'Name', value: settings.name.isEmpty ? 'Add' : settings.name, onTap: () => _editName(context, ref, settings.name)),
               SettingRow(
-                icon: PIcons.bell,
-                label: 'Heads-up before sessions',
-                value: settings.reminderLeadMin == 0 ? 'At start' : '${settings.reminderLeadMin} min',
-                onTap: () async {
-                  final v = await _pick(context, 'Heads-up', const [0, 5, 10, 15], (m) => m == 0 ? 'At start' : '$m min before', settings.reminderLeadMin);
-                  if (v != null) {
-                    await upd((s) => s.copyWith(reminderLeadMin: v));
-                    await ref.read(scheduleServiceProvider).sync();
-                  }
-                },
-              ),
+                  icon: PIcons.user,
+                  label: 'Name',
+                  value: settings.name.isEmpty ? 'Add' : settings.name,
+                  onTap: () => _editName(context, ref, settings.name)),
               SettingRow(
                 icon: PIcons.moon,
                 label: 'Evening starts',
@@ -135,6 +127,15 @@ class MeScreen extends ConsumerWidget {
                 value: settings.restDays == 0 ? 'None' : Fmt.weekdays(settings.restDays),
                 onTap: () => showPSheet<void>(context, (_) => const _RestDaysSheet()),
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        const SectionHeader('Focus'),
+        PCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(
+            children: [
               SettingRow(
                 icon: PIcons.timer,
                 label: 'Default focus',
@@ -142,6 +143,19 @@ class MeScreen extends ConsumerWidget {
                 onTap: () async {
                   final v = await _pick(context, 'Default focus', const [25, 30, 45, 60, 90], Fmt.duration, settings.defaultFocusMin);
                   if (v != null) await upd((s) => s.copyWith(defaultFocusMin: v));
+                },
+              ),
+              SettingRow(
+                icon: PIcons.bell,
+                label: 'Heads-up',
+                value: settings.reminderLeadMin == 0 ? 'At start' : '${settings.reminderLeadMin} min before',
+                onTap: () async {
+                  final v = await _pick(
+                      context, 'Heads-up', const [0, 5, 10, 15], (m) => m == 0 ? 'At start' : '$m min before', settings.reminderLeadMin);
+                  if (v != null) {
+                    await upd((s) => s.copyWith(reminderLeadMin: v));
+                    await ref.read(scheduleServiceProvider).sync();
+                  }
                 },
               ),
               SettingRow(
@@ -158,7 +172,9 @@ class MeScreen extends ConsumerWidget {
                     context: context,
                     builder: (ctx) => SafeArea(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        for (final l in lists) ListTile(title: Text(l.list.name), subtitle: Text('${l.count} items'), onTap: () => Navigator.pop(ctx, l.list.id)),
+                        for (final l in lists)
+                          ListTile(
+                              title: Text(l.list.name), subtitle: Text('${l.count} items'), onTap: () => Navigator.pop(ctx, l.list.id)),
                       ]),
                     ),
                   );
@@ -190,7 +206,8 @@ class MeScreen extends ConsumerWidget {
                   final ok = await Notifications.instance.requestPermission();
                   await ref.read(setupCheckerProvider).check();
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'Notifications are on.' : 'Turn on notifications for Prody in system settings.')));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(ok ? 'Notifications are on.' : 'Turn on notifications for Prody in system settings.')));
                   }
                 },
               ),
@@ -223,7 +240,8 @@ class MeScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Text('Everything stays on this device. No account, no cloud.', style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.sub), textAlign: TextAlign.center),
+        Text('Everything stays on this device. No account, no cloud.',
+            style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.sub), textAlign: TextAlign.center),
       ],
     );
   }
@@ -234,7 +252,8 @@ class MeScreen extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Your name'),
-        content: TextField(controller: c, autofocus: true, textCapitalization: TextCapitalization.words, onSubmitted: (s) => Navigator.pop(ctx, s)),
+        content: TextField(
+            controller: c, autofocus: true, textCapitalization: TextCapitalization.words, onSubmitted: (s) => Navigator.pop(ctx, s)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Save')),
@@ -259,7 +278,9 @@ class MeScreen extends ConsumerWidget {
     final json = await Backup(ref.read(dbProvider)).exportJson();
     final name = 'prody-backup-${DateTime.now().toIso8601String().substring(0, 10)}.json';
     try {
-      final loc = await getSaveLocation(suggestedName: name, acceptedTypeGroups: const [XTypeGroup(label: 'JSON', extensions: ['json'])]);
+      final loc = await getSaveLocation(suggestedName: name, acceptedTypeGroups: const [
+        XTypeGroup(label: 'JSON', extensions: ['json'])
+      ]);
       if (loc == null) return;
       await XFile.fromData(utf8.encode(json), mimeType: 'application/json', name: name).saveTo(loc.path);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Backup saved.')));
@@ -267,7 +288,8 @@ class MeScreen extends ConsumerWidget {
       // Android has no save dialog in file_selector: copy to clipboard instead.
       await Clipboard.setData(ClipboardData(text: json));
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Backup copied. Paste it into a note or file to keep it.')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Backup copied. Paste it into a note or file to keep it.')));
       }
     }
   }
@@ -277,7 +299,9 @@ class MeScreen extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Finish your focus session first.')));
       return;
     }
-    final f = await openFile(acceptedTypeGroups: const [XTypeGroup(label: 'JSON', extensions: ['json'], mimeTypes: ['application/json'])]);
+    final f = await openFile(acceptedTypeGroups: const [
+      XTypeGroup(label: 'JSON', extensions: ['json'], mimeTypes: ['application/json'])
+    ]);
     if (f == null || !context.mounted) return;
     final ok = await showDialog<bool>(
       context: context,

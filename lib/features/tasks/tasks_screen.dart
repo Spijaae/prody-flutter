@@ -45,7 +45,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                       Expanded(
                         child: Semantics(
                           header: true,
-                          child: Text(_calendar ? Fmt.month(_selected) : 'Tasks', style: PText.title1.copyWith(fontSize: 30, color: PColors.navy)),
+                          child: Text(_calendar ? Fmt.month(_selected) : 'Tasks',
+                              style: PText.title1.copyWith(fontSize: 30, color: PColors.navy)),
                         ),
                       ),
                       SegmentedToggle<bool>(
@@ -66,9 +67,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                       color: PColors.bg,
                       borderRadius: BorderRadius.vertical(top: Radius.circular(PRadius.r32)),
                     ),
-                    child: _calendar
-                        ? _CalendarView(selected: _selected, onSelect: (d) => setState(() => _selected = d))
-                        : const _ListView(),
+                    child:
+                        _calendar ? _CalendarView(selected: _selected, onSelect: (d) => setState(() => _selected = d)) : const _ListView(),
                   ),
                 ),
               ],
@@ -126,7 +126,8 @@ class _ListView extends ConsumerWidget {
             if (visible.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 40),
-                child: Text('No tasks yet. Add one above, like "Call bank P2 5pm".', style: PText.body.copyWith(color: PColors.sub), textAlign: TextAlign.center),
+                child: Text('No tasks yet. Add one above, like "Call bank P2 5pm".',
+                    style: PText.body.copyWith(color: PColors.sub), textAlign: TextAlign.center),
               ),
             for (final k in order) ...[
               SectionHeader(
@@ -135,8 +136,10 @@ class _ListView extends ConsumerWidget {
                 trailing: (groupDate[k] != null && k != 'Today' && k != 'Overdue')
                     ? Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(color: PColors.pRed, borderRadius: BorderRadius.circular(12)),
-                        child: Text(Fmt.dayMonth(groupDate[k]!), style: PText.micro.copyWith(fontWeight: FontWeight.w700, color: PColors.red)),
+                        // Neutral: a future date is information, not a warning (red reads as overdue).
+                        decoration: BoxDecoration(color: PColors.pBlue, borderRadius: BorderRadius.circular(12)),
+                        child: Text(Fmt.dayMonth(groupDate[k]!),
+                            style: PText.micro.copyWith(fontWeight: FontWeight.w700, color: PColors.navy)),
                       )
                     : null,
               ),
@@ -198,7 +201,10 @@ class _QuickAddField extends StatelessWidget {
                   decoration: const BoxDecoration(
                     color: PColors.navy,
                     shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: PColors.navyD, offset: Offset(0, 3)), BoxShadow(color: Color(0x2E1E3A8A), offset: Offset(0, 10), blurRadius: 20)],
+                    boxShadow: [
+                      BoxShadow(color: PColors.navyD, offset: Offset(0, 3)),
+                      BoxShadow(color: Color(0x2E1E3A8A), offset: Offset(0, 10), blurRadius: 20)
+                    ],
                   ),
                   alignment: Alignment.center,
                   child: const PIcon(PIcons.plus, size: 22, color: PColors.onNight),
@@ -229,7 +235,8 @@ class _CalendarView extends ConsumerWidget {
     final day = DateTime(selected.year, selected.month, selected.day);
     final monday = day.subtract(Duration(days: day.weekday - 1));
     final week = List.generate(7, (i) => DateTime(monday.year, monday.month, monday.day + i));
-    bool hasItems(DateTime d) => all.any((t) => t.date != null && t.date!.year == d.year && t.date!.month == d.month && t.date!.day == d.day);
+    bool hasItems(DateTime d) =>
+        all.any((t) => t.date != null && t.date!.year == d.year && t.date!.month == d.month && t.date!.day == d.day);
 
     final dayTasks = all.where((t) => t.date != null && t.date!.isAtSameMomentAs(day)).toList();
     final timed = dayTasks.where((t) => t.startAt != null).toList();
@@ -278,7 +285,8 @@ class _CalendarView extends ConsumerWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(Fmt.weekdayLetters[d.weekday - 1], style: PText.micro.copyWith(color: d == day ? PColors.onNightSub : PColors.sub)),
+                            Text(Fmt.weekdayLetters[d.weekday - 1],
+                                style: PText.micro.copyWith(color: d == day ? PColors.onNightSub : PColors.sub)),
                             Text('${d.day}', style: PText.headline.copyWith(color: d == day ? PColors.onNight : PColors.ink)),
                             Container(
                               width: 5,
@@ -343,7 +351,10 @@ class _CalendarView extends ConsumerWidget {
                           right: 20,
                           child: Row(
                             children: [
-                              SizedBox(width: 46, child: Text(Fmt.hmOfMinute(h * 60), style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.sub))),
+                              SizedBox(
+                                  width: 46,
+                                  child: Text(Fmt.hmOfMinute(h * 60),
+                                      style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.sub))),
                               Expanded(child: Container(height: 1, color: PColors.line)),
                             ],
                           ),
@@ -368,7 +379,8 @@ class _CalendarView extends ConsumerWidget {
                           height: ((t.durationMin ?? 30) / 60 * _hourH - 8).clamp(36, 400),
                           title: t.title,
                           subtitle: t.doneAt != null ? 'Done' : null,
-                          trailing: t.doneAt != null ? '' : (t.focusable ? 'Focus · ${Fmt.duration(t.durationMin ?? 45)}' : 'P${t.priority}'),
+                          trailing:
+                              t.doneAt != null ? '' : (t.focusable ? 'Focus · ${Fmt.duration(t.durationMin ?? 45)}' : 'P${t.priority}'),
                           color: t.doneAt != null ? PColors.pGreen : PColors.priorityTint(t.priority),
                           bar: t.doneAt != null ? PColors.green : PColors.priority(t.priority),
                           onTap: () => context.push('/tasks/${t.id}'),
@@ -424,14 +436,21 @@ class _CalendarView extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(width: 4, height: (height - 16).clamp(10, 30), decoration: BoxDecoration(color: bar, borderRadius: BorderRadius.circular(2))),
+                  Container(
+                      width: 4,
+                      height: (height - 16).clamp(10, 30),
+                      decoration: BoxDecoration(color: bar, borderRadius: BorderRadius.circular(2))),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: PText.caption.copyWith(fontWeight: FontWeight.w700, color: PColors.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
-                        if (subtitle != null && height > 44) Text(subtitle, style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.body)),
+                        Text(title,
+                            style: PText.caption.copyWith(fontWeight: FontWeight.w700, color: PColors.ink),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                        if (subtitle != null && height > 44)
+                          Text(subtitle, style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.body)),
                       ],
                     ),
                   ),

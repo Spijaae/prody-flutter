@@ -84,8 +84,9 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                       excludeSemantics: true,
                       child: Column(
                         children: [
-                          Text('$mins',
-                              style: PText.display.copyWith(fontSize: 88, height: 1.0, color: PColors.ink), textAlign: TextAlign.center),
+                          // Same face as the live timer, so the result reads as the session's number.
+                          Text('$mins', style: PText.timer.copyWith(fontSize: 88, color: PColors.ink), textAlign: TextAlign.center),
+                          const SizedBox(height: 4),
                           Text('minutes focused${r.overtimeSec > 59 ? ' · ${r.overtimeSec ~/ 60} overtime' : ''}',
                               style: PText.body.copyWith(color: PColors.body), textAlign: TextAlign.center),
                         ],
@@ -94,15 +95,27 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                     const SizedBox(height: 4),
                     Text(r.title, style: PText.caption.copyWith(color: PColors.sub), textAlign: TextAlign.center),
                     const SizedBox(height: 24),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        Flexible(child: InlineStat(value: '+${r.pointsEarned}', label: 'points', color: PColors.navy)),
-                        Flexible(child: InlineStat(value: '$blocks', label: 'blocks prevented')),
-                        Flexible(child: InlineStat(value: '${r.stepsDone}', label: 'steps done', color: PColors.green)),
-                      ],
+                    // One quiet card, equal columns, hairline dividers. Steps only when the
+                    // session had a task (otherwise "0 steps" is noise).
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration:
+                          BoxDecoration(color: PColors.card.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(PRadius.r24)),
+                      child: IntrinsicHeight(
+                        child: Row(
+                          children: [
+                            Expanded(child: _SumStat(value: '+${r.pointsEarned}', label: 'points')),
+                            const VerticalDivider(width: 1, thickness: 1, color: PColors.line),
+                            Expanded(child: _SumStat(value: '$blocks', label: blocks == 1 ? 'block' : 'blocks')),
+                            if (task != null || r.stepsDone > 0) ...[
+                              const VerticalDivider(width: 1, thickness: 1, color: PColors.line),
+                              Expanded(child: _SumStat(value: '${r.stepsDone}', label: r.stepsDone == 1 ? 'step done' : 'steps done')),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration:
@@ -166,6 +179,21 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
       ),
     );
   }
+}
+
+class _SumStat extends StatelessWidget {
+  const _SumStat({required this.value, required this.label});
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          Text(value, style: PText.title2.copyWith(fontSize: 22, fontWeight: FontWeight.w900, color: PColors.navy)),
+          const SizedBox(height: 2),
+          Text(label, textAlign: TextAlign.center, style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.sub)),
+        ],
+      );
 }
 
 /// C7: confetti dots, new stage, next-stage bar.

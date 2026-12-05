@@ -35,6 +35,8 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
     final active = ref.watch(sessionProvider);
     final now = ref.watch(minuteProvider).value ?? DateTime.now();
     final custom = !_presets.contains(minutes);
+    final lists = ref.watch(blockListsProvider).value ?? const [];
+    final defList = lists.where((l) => l.list.isDefault).firstOrNull ?? lists.firstOrNull;
 
     // Next occurrence of each enabled schedule in the coming week.
     final upcoming = [
@@ -108,10 +110,33 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
+        // Outcome preview: when it ends and what gets blocked, before committing.
+        if (active == null)
+          Row(
+            children: [
+              const PIcon(PIcons.clock, size: 16, color: PColors.sub),
+              const SizedBox(width: 6),
+              Text('Ends at ${Fmt.hm(now.add(Duration(minutes: minutes)))}', style: PText.caption.copyWith(color: PColors.body)),
+              if (defList != null) ...[
+                const SizedBox(width: 14),
+                const PIcon(PIcons.shield, size: 16, color: PColors.sub),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    '${defList.list.name} · ${defList.count} blocked',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: PText.caption.copyWith(color: PColors.body),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        const SizedBox(height: 16),
         PrimaryButton(
           label: active != null ? 'Back to focus' : 'Start focus',
-          icon: const PlayGlyph(),
+          icon: const PlayGlyph(size: 38, color: PColors.onNight),
           onPressed: () => active != null ? context.go('/session') : startFocus(context, ref, title: 'Focus', minutes: minutes),
         ),
         const SizedBox(height: 28),
@@ -157,32 +182,6 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
       ],
     );
   }
-}
-
-/// Small white play triangle used inside primary buttons.
-class PlayGlyph extends StatelessWidget {
-  const PlayGlyph({super.key, this.color = PColors.onNight, this.size = 14});
-  final Color color;
-  final double size;
-  @override
-  Widget build(BuildContext context) => CustomPaint(size: Size(size, size), painter: _Tri(color));
-}
-
-class _Tri extends CustomPainter {
-  _Tri(this.c);
-  final Color c;
-  @override
-  void paint(Canvas canvas, Size s) {
-    final p = Path()
-      ..moveTo(s.width * 0.15, 0)
-      ..lineTo(s.width, s.height / 2)
-      ..lineTo(s.width * 0.15, s.height)
-      ..close();
-    canvas.drawPath(p, Paint()..color = c);
-  }
-
-  @override
-  bool shouldRepaint(_Tri o) => o.c != c;
 }
 
 /// C2: big numeral with − / + and presets. Pops the chosen minutes.

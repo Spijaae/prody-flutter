@@ -244,7 +244,7 @@ class _RunningView extends ConsumerWidget {
         if (paused)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-            child: PrimaryButton(label: 'Resume focus', onPressed: c.resume),
+            child: PrimaryButton.onNight(label: 'Resume focus', onPressed: c.resume),
           )
         else
           Padding(

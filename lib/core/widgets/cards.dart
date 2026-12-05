@@ -407,7 +407,7 @@ class SettingRow extends StatelessWidget {
               Expanded(flex: 3, child: Text(label, style: PText.body.copyWith(fontSize: 15))),
               if (value != null) ...[
                 const SizedBox(width: 12),
-                Flexible(
+                Expanded(
                     flex: 2,
                     child: Text(value!,
                         style: PText.caption.copyWith(color: PColors.sub), textAlign: TextAlign.end, overflow: TextOverflow.ellipsis)),
