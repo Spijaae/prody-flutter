@@ -94,9 +94,9 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        InlineStat(value: '+${r.pointsEarned}', label: 'points', color: PColors.navy),
-                        InlineStat(value: '$blocks', label: 'blocks prevented'),
-                        InlineStat(value: '${r.stepsDone}', label: 'steps done', color: PColors.green),
+                        Flexible(child: InlineStat(value: '+${r.pointsEarned}', label: 'points', color: PColors.navy)),
+                        Flexible(child: InlineStat(value: '$blocks', label: 'blocks prevented')),
+                        Flexible(child: InlineStat(value: '${r.stepsDone}', label: 'steps done', color: PColors.green)),
                       ],
                     ),
                     const SizedBox(height: 24),

@@ -70,7 +70,11 @@ class Notifications {
 
   Future<void> show(int id, String title, String body, {String? payload}) async {
     if (!_ready) return;
-    await _plugin.show(id: id, title: title, body: body, notificationDetails: const NotificationDetails(android: _channel), payload: payload);
+    try {
+      await _plugin.show(id: id, title: title, body: body, notificationDetails: const NotificationDetails(android: _channel), payload: payload);
+    } catch (e) {
+      debugPrint('Could not show notification: $e');
+    }
   }
 
   Future<void> schedule(int id, DateTime at, String title, String body, {String? payload}) async {
@@ -104,10 +108,20 @@ class Notifications {
   }
 
   Future<void> cancel(int id) async {
-    if (_ready) await _plugin.cancel(id: id);
+    if (!_ready) return;
+    try {
+      await _plugin.cancel(id: id);
+    } catch (e) {
+      debugPrint('Could not cancel notification: $e');
+    }
   }
 
   Future<void> cancelAll() async {
-    if (_ready) await _plugin.cancelAll();
+    if (!_ready) return;
+    try {
+      await _plugin.cancelAll();
+    } catch (e) {
+      debugPrint('Could not cancel notifications: $e');
+    }
   }
 }

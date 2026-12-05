@@ -77,10 +77,11 @@ class BlockerService : AccessibilityService() {
             "com.google.android.packageinstaller",
         )
 
+        /** Settings may store "pkg/.BlockerService" or "pkg/pkg.BlockerService": compare parsed names. */
         fun isEnabled(c: Context): Boolean {
-            val me = ComponentName(c, BlockerService::class.java).flattenToString()
+            val me = ComponentName(c, BlockerService::class.java)
             val enabled = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-            return enabled.split(':').any { it.equals(me, ignoreCase = true) }
+            return enabled.split(':').any { ComponentName.unflattenFromString(it.trim()) == me }
         }
 
         fun labelOf(c: Context, pkg: String): String = try {

@@ -184,7 +184,8 @@ class ChoicePill extends StatelessWidget {
           child: AnimatedContainer(
             duration: PMotion.state,
             constraints: const BoxConstraints(minHeight: PSpace.minTap),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: selected ? PColors.navy : PColors.card,
               borderRadius: BorderRadius.circular(20),
@@ -196,19 +197,24 @@ class ChoicePill extends StatelessWidget {
                     ]
                   : null,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (leading != null) ...[leading!, const SizedBox(width: 6)],
-                Text(
-                  label,
-                  style: PText.bodyStrong.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? PColors.onNight : PColors.ink,
+            // Scales down instead of overflowing when four pills share a narrow row.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (leading != null) ...[leading!, const SizedBox(width: 6)],
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: PText.bodyStrong.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: selected ? PColors.onNight : PColors.ink,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

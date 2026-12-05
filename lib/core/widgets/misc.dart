@@ -13,7 +13,10 @@ class PhoneColumn extends StatelessWidget {
   final Widget child;
 
   @override
+  // heightFactor 1: never stretch vertically (inside bottomNavigationBar a plain Center
+  // expands to the full screen height and the nav pill floats mid-screen).
   Widget build(BuildContext context) => Center(
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: PSpace.phoneMaxWidth),
           child: child,

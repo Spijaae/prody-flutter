@@ -52,7 +52,7 @@ class _Tab extends StatelessWidget {
     final body = AnimatedContainer(
       duration: PMotion.state,
       curve: Curves.easeOutCubic,
-      padding: selected ? const EdgeInsets.fromLTRB(16, 12, 18, 12) : const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+      padding: selected ? const EdgeInsets.fromLTRB(14, 12, 16, 12) : const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: selected ? PColors.navy : Colors.transparent,
         borderRadius: BorderRadius.circular(24),

@@ -426,7 +426,9 @@ class _SetupChecklist extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           for (final i in open.take(3))
-            ListTile(
+            Material(
+              type: MaterialType.transparency,
+              child: ListTile(
               contentPadding: EdgeInsets.zero,
               minTileHeight: 48,
               leading: PIcon(_iconFor(i), size: 22, color: PColors.navy),
@@ -440,6 +442,7 @@ class _SetupChecklist extends ConsumerWidget {
                 ],
               ),
               onTap: () => _go(context, ref, i),
+              ),
             ),
         ],
       ),

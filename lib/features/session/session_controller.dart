@@ -67,7 +67,9 @@ class SessionController extends Notifier<SessionState?> {
     final now = clock();
     final runId = newId();
     final lists = ref.read(blockListsRepoProvider);
-    final list = blockListId != null ? await lists.getOne(blockListId) : await lists.getDefault();
+    var list = blockListId != null ? await lists.getOne(blockListId) : await lists.getDefault();
+    // No list yet (onboarding skipped): create it from the reasons picked in onboarding.
+    list ??= await lists.getOne(await lists.ensureDefault(categories: ref.read(appSettingsProvider).reasons));
     String? note;
     if (scheduleId != null) note = (await ref.read(schedulesRepoProvider).getOne(scheduleId))?.note;
     final s = SessionMachine.start(
@@ -90,9 +92,13 @@ class SessionController extends Notifier<SessionState?> {
       stateJson: Value(s.encode()),
     ));
     state = s;
-    await _startBlocker(s, targets: list?.targets);
-    await _scheduleTimeUp(s);
     _startTicker();
+    await _startBlocker(s, targets: list?.targets);
+    try {
+      await _scheduleTimeUp(s);
+    } catch (e) {
+      debugPrint('Time-up notification not scheduled: $e');
+    }
   }
 
   Future<void> _startBlocker(SessionState s, {List<BlockTargetRow>? targets}) async {
@@ -100,7 +106,9 @@ class SessionController extends Notifier<SessionState?> {
       targets ??= (await ref.read(blockListsRepoProvider).getDefault())?.targets ?? const [];
       final now = clock();
       final plan = BlockPlan.fromTargets(targets, sessionName: s.title, endsAt: s.endsAt(now), note: s.note, startedAt: s.startedAt);
-      if (await _blocker.status() == BlockerStatus.ready) {
+      // Sent even when permission is missing: Android keeps the plan and starts blocking
+      // the moment the Accessibility service is switched on, mid-session included.
+      if (await _blocker.status() != BlockerStatus.notSupported) {
         await _blocker.startBlocking(plan);
         if (s.emergencyUntil != null && now.isBefore(s.emergencyUntil!)) {
           await _blocker.pauseBlocking(s.emergencyUntil!.difference(now));

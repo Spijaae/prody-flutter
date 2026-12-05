@@ -183,8 +183,12 @@ class AndroidBlocker extends AppBlocker {
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'openRoute' && call.arguments is String) onRoute(call.arguments as String);
     });
-    final pending = await _ch.invokeMethod<String>('takePendingRoute');
-    if (pending != null) onRoute(pending);
+    try {
+      final pending = await _ch.invokeMethod<String>('takePendingRoute');
+      if (pending != null) onRoute(pending);
+    } on MissingPluginException {
+      // Not running on the Android embedding (tests).
+    }
   }
 
   /// Opens the Android settings page for exact alarms / battery so schedules fire on time.

@@ -45,9 +45,19 @@ class SessionScreen extends ConsumerStatefulWidget {
 class _SessionScreenState extends ConsumerState<SessionScreen> {
   String? _lastRunId;
 
+  // Coming back from Android settings (Accessibility switched on): refresh the "Blocked" chip.
+  late final _lifecycle = AppLifecycleListener(onResume: () => ref.invalidate(_blockInfoProvider));
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _lifecycle;
     if (widget.openExit) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && ref.read(sessionProvider) != null) showEmergencyExit(context, ref);

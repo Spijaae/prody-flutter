@@ -17,8 +17,18 @@ Future<void> startFocus(
   String? blockListId,
 }) async {
   final c = ref.read(sessionProvider.notifier);
-  if (!c.isActive) {
-    await c.start(title: title, minutes: minutes, taskId: taskId, scheduleId: scheduleId, blockListId: blockListId);
+  try {
+    if (!c.isActive) {
+      await c.start(title: title, minutes: minutes, taskId: taskId, scheduleId: scheduleId, blockListId: blockListId);
+    }
+  } catch (e, st) {
+    debugPrint('Could not start focus: $e\n$st');
+    if (!c.isActive) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Couldn't start focus: $e")));
+      }
+      return;
+    }
   }
   if (context.mounted) context.go('/session');
 }
