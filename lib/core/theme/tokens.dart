@@ -130,6 +130,7 @@ abstract final class PShadows {
 abstract final class PFonts {
   static const lato = 'Lato';
   static const serif = 'DMSerifText';
+  static const timer = 'Geist'; // running-session numerals only
 }
 
 abstract final class PText {
@@ -141,6 +142,8 @@ abstract final class PText {
   static const bodyStrong = TextStyle(fontFamily: PFonts.lato, fontSize: 16, height: 21 / 16, fontWeight: FontWeight.w600);
   static const caption = TextStyle(fontFamily: PFonts.lato, fontSize: 14, height: 17 / 14, fontWeight: FontWeight.w400);
   static const micro = TextStyle(fontFamily: PFonts.lato, fontSize: 12, height: 15 / 12, fontWeight: FontWeight.w600);
+  /// Running-session countdown (Figma C3 3536:3359): Geist Bold 76, tight tracking.
+  static const timer = TextStyle(fontFamily: PFonts.timer, fontSize: 76, height: 1.0, fontWeight: FontWeight.w700, letterSpacing: -1.52, fontFeatures: [FontFeature.tabularFigures()]);
   static const flux = TextStyle(fontFamily: PFonts.serif, fontSize: 18, height: 24 / 18, fontWeight: FontWeight.w400);
 }
 

@@ -192,34 +192,122 @@ class _ReasonsStepState extends ConsumerState<_ReasonsStep> {
       );
 }
 
-/// A4: the egg and three rules.
+/// A4 (Figma 3537:3357): Flux on the sky, then a white sheet with three promises.
 class _FluxStep extends StatelessWidget {
   const _FluxStep();
 
   @override
   Widget build(BuildContext context) {
-    Widget rule(Color bg, String text) => Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(PRadius.r16)),
-          child: Text(text, style: PText.bodyStrong.copyWith(color: PColors.ink)),
+    Widget promise(Color bg, PIcons icon, String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+                child: PIcon(icon, size: 20, color: PColors.navy),
+              ),
+              const SizedBox(width: 14),
+              Expanded(child: Text(text, style: PText.bodyStrong.copyWith(color: PColors.ink))),
+            ],
+          ),
         );
-    return _OnboardingFrame(
-      bubble: "I'm still an egg. Your focus time helps me grow.",
-      flux: Container(
-        decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: PColors.sun.withValues(alpha: 0.45), blurRadius: 50, spreadRadius: 6)]),
-        child: const FluxArt(stage: FluxStage.seed, width: 180, bob: true),
-      ),
-      primary: PrimaryButton(label: 'Continue', onPressed: () => context.go(_next('flux'))),
-      child: Column(
-        children: [
-          rule(PColors.pBlue, 'Every focused minute helps Flux grow'),
-          rule(PColors.pGreen, 'Flux never shrinks, even on slow days'),
-          rule(PColors.pOrange, 'Your first session hatches the egg'),
-        ],
+    return Scaffold(
+      body: SkyBackground(
+        phase: SkyPhase.day,
+        clouds: false,
+        stars: false,
+        child: PhoneColumn(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SafeArea(
+                bottom: false,
+                child: _StepHeader(index: _steps.indexOf('flux')),
+              ),
+              const Expanded(child: Center(child: FluxArt(stage: FluxStage.bloom, width: 190, bob: true))),
+              Container(
+                decoration: const BoxDecoration(
+                  color: PColors.card,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(PRadius.r32)),
+                ),
+                child: SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.only(bottom: 16),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Semantics(header: true, child: Text('This is Flux.', style: PText.title1.copyWith(fontSize: 30, color: PColors.ink))),
+                        const SizedBox(height: 8),
+                        Text(
+                          'It hatches after your first focus session and grows a little every time you focus.',
+                          style: PText.body.copyWith(color: PColors.body),
+                        ),
+                        const SizedBox(height: 24),
+                        promise(PColors.pBlue, PIcons.sun, 'Grows with your focus time'),
+                        promise(PColors.pGreen, PIcons.moon, 'Rests when you rest'),
+                        promise(PColors.pOrange, PIcons.check, 'Never shrinks, never punished'),
+                        const SizedBox(height: 22),
+                        PrimaryButton(label: 'Continue', onPressed: () => context.go(_next('flux'))),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
+}
+
+/// Back chevron + onboarding progress dashes (current step is the long navy dash).
+class _StepHeader extends StatelessWidget {
+  const _StepHeader({required this.index});
+  final int index;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 48,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                tooltip: 'Back',
+                onPressed: () => context.canPop() ? context.pop() : context.go(index <= 0 ? '/welcome' : '/onboarding/${_steps[index - 1]}'),
+                icon: const PIcon(PIcons.chevL, size: 24, color: PColors.navy),
+              ),
+            ),
+            Semantics(
+              label: 'Step ${index + 1} of ${_steps.length}',
+              excludeSemantics: true,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < _steps.length; i++)
+                    Container(
+                      width: i == index ? 40 : 22,
+                      height: 6,
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      decoration: BoxDecoration(
+                        color: i <= index ? PColors.navy : PColors.card.withValues(alpha: 0.8),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 /// A5: plain-language disclosure first, then the OS prompt.

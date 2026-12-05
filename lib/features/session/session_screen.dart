@@ -104,7 +104,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       child: Scaffold(
         body: SkyBackground(
           phase: onBreak ? SkyPhase.twilight : SkyPhase.night,
-          clouds: onBreak,
+          clouds: true, // C3: faint night clouds along the bottom (22 % / 18 %)
           stars: !onBreak,
           child: SafeArea(
             child: PhoneColumn(
@@ -129,26 +129,19 @@ class _TopBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            RoundIconButton(
-              tooltip: 'Minimise (focus keeps running)',
-              night: true,
-              size: 44,
-              onPressed: () => context.go('/today'),
-              child: const PIcon(PIcons.chevD, size: 20, color: PColors.onNight),
-            ),
-            const SizedBox(width: 8),
+            // Figma C3: title and step left-aligned, one round "more" button on the right.
             Expanded(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 2),
-                  Text(s.title, style: PText.headline.copyWith(color: PColors.onNight), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(s.title, style: PText.headline.copyWith(fontSize: 17, color: PColors.onNight), maxLines: 2, overflow: TextOverflow.ellipsis),
                   if (subtitle != null) ...[
                     const SizedBox(height: 4),
-                    Text(subtitle!, style: PText.caption.copyWith(color: PColors.onNightSub), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(subtitle!, style: PText.caption.copyWith(fontSize: 13, color: PColors.onNightSub), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ],
               ),
@@ -160,6 +153,8 @@ class _TopBar extends ConsumerWidget {
               onSelected: (v) async {
                 final c = ref.read(sessionProvider.notifier);
                 switch (v) {
+                  case 'today':
+                    if (context.mounted) context.go('/today');
                   case 'break5':
                     await c.startBreak(5);
                   case 'break10':
@@ -171,6 +166,7 @@ class _TopBar extends ConsumerWidget {
                 }
               },
               itemBuilder: (_) => [
+                const PopupMenuItem(value: 'today', child: Text('Back to Today (focus keeps running)')),
                 if (s.phase == SessionPhase.running || s.phase == SessionPhase.paused) ...[
                   const PopupMenuItem(value: 'break5', child: Text('Take a 5 min break')),
                   const PopupMenuItem(value: 'break10', child: Text('Take a 10 min break')),
@@ -181,7 +177,7 @@ class _TopBar extends ConsumerWidget {
               child: Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), shape: BoxShape.circle),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), shape: BoxShape.circle),
                 alignment: Alignment.center,
                 child: const PIcon(PIcons.more, size: 20, color: PColors.onNight),
               ),
@@ -224,15 +220,15 @@ class _RunningView extends ConsumerWidget {
         const Spacer(),
         ProgressRing(
           progress: progress,
-          color: overtime ? PColors.moon : const Color(0xFFA0C4FF),
-          child: Opacity(opacity: paused ? 0.55 : 1, child: FluxArt(mood: paused ? FluxMood.sleepy : FluxMood.focused, width: 170, bob: !paused)),
+          color: overtime ? PColors.moon : PColors.onNight,
+          child: Opacity(opacity: paused ? 0.55 : 1, child: FluxArt(mood: paused ? FluxMood.sleepy : FluxMood.focused, width: 200, bob: !paused)),
         ),
         const SizedBox(height: 24),
         Semantics(
           liveRegion: false,
           label: overtime ? 'Overtime ${Fmt.clock(ot)}' : '${Fmt.clock(remaining)} left',
           excludeSemantics: true,
-          child: Text(big, style: PText.display.copyWith(fontSize: 76, height: 1.1, color: PColors.onNight)),
+          child: Text(big, style: PText.timer.copyWith(color: PColors.onNight)),
         ),
         const SizedBox(height: 4),
         Text(paused ? 'Paused · apps unblocked until you resume' : sub, style: PText.body.copyWith(color: PColors.onNightSub), textAlign: TextAlign.center),

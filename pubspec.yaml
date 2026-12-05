@@ -50,6 +50,10 @@ flutter:
       fonts:
         - asset: assets/fonts/DMSerifText-Regular.ttf
     # Iconly (free set, via the MIT-licensed flutter_iconly package). See assets/fonts/iconly/.
+    - family: Geist # timer numerals (Figma C3), OFL
+      fonts:
+        - asset: assets/fonts/geist/Geist-Bold.ttf
+          weight: 700
     - family: IconlyLight
       fonts:
         - asset: assets/fonts/iconly/IconlyLight.ttf

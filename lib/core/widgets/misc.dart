@@ -81,13 +81,16 @@ class SegmentedToggle<T> extends StatelessWidget {
       );
 }
 
-/// Circular progress ring (Figma 3536:3348) with a glowing orb inside.
+/// Focus ring (Figma C3 3536:3346 glow + 3536:3348 ring): soft blue glow, thin white track,
+/// white progress arc with round cap and a knob at its end.
 class ProgressRing extends StatelessWidget {
-  const ProgressRing({super.key, required this.progress, required this.child, this.size = 280, this.color = const Color(0xFFA0C4FF)});
+  const ProgressRing({super.key, required this.progress, required this.child, this.size = 280, this.color = Colors.white});
 
   final double progress;
   final Widget child;
   final double size;
+
+  /// Arc colour: white while focusing, moon-gold in overtime.
   final Color color;
 
   @override
@@ -109,36 +112,68 @@ class _RingPainter extends CustomPainter {
   final double p;
   final Color color;
 
+  static const _glow = Color(0xFF5B8CFF);
+  static const _knob = Color(0xFFD9D9D9);
+  static const _arcShade = Color(0xFF354D8F);
+
   @override
   void paint(Canvas canvas, Size s) {
     final c = s.center(Offset.zero);
-    final r = s.width / 2 - 4;
-    // Glow behind the orb.
+    final unit = s.width / 280; // Figma ring is 280 px
+    final r = 134 * unit; // stroke centre (280/2 − 10/2 − 1)
+    final stroke = 10 * unit;
+
+    // Glow: 300 px circle, #5B8CFF at 35 %, blurred 30.
     canvas.drawCircle(
       c,
-      r * 0.95,
+      150 * unit,
       Paint()
-        ..color = const Color(0xFF3B6FE0).withValues(alpha: 0.35)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30),
+        ..color = _glow.withValues(alpha: 0.35)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 30 * unit),
     );
-    // Orb.
+    // Track.
     canvas.drawCircle(
       c,
-      r * 0.84,
+      r,
       Paint()
-        ..shader = const RadialGradient(colors: [Color(0xFF2C55C2), Color(0xFF1E3A8A)]).createShader(Rect.fromCircle(center: c, radius: r * 0.84)),
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = Colors.white.withValues(alpha: 0.14),
     );
-    final track = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6
-      ..color = Colors.white.withValues(alpha: 0.18);
-    canvas.drawCircle(c, r, track);
+    if (p <= 0) return;
+    final sweep = 2 * math.pi * p;
+    final rect = Rect.fromCircle(center: c, radius: r);
     final arc = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 6
+      ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
       ..color = color;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, 2 * math.pi * p, false, arc);
+    canvas.drawArc(rect, -math.pi / 2, sweep, false, arc);
+    // Soft inner edge on the arc, like the Figma inner shadow.
+    canvas.drawArc(
+      rect.deflate(stroke * 0.3),
+      -math.pi / 2,
+      sweep,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke * 0.25
+        ..strokeCap = StrokeCap.round
+        ..color = _arcShade.withValues(alpha: 0.25)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2 * unit),
+    );
+    // Knob at the end of the arc.
+    final end = c + Offset(math.cos(-math.pi / 2 + sweep), math.sin(-math.pi / 2 + sweep)) * r;
+    canvas.drawCircle(end, 9 * unit, Paint()..color = _knob);
+    canvas.drawCircle(
+      end,
+      9 * unit,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5 * unit
+        ..color = _arcShade.withValues(alpha: 0.35)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.5 * unit),
+    );
   }
 
   @override

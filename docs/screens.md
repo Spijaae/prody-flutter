@@ -12,7 +12,7 @@ Phase = background from `docs/design-system.md` (day / night / twilight / sunset
 | A1 | Welcome | `3537:3190` | `/welcome` | day | Flux introduces itself. **Replace Apple/Google buttons with one "Get started"** (no accounts). |
 | A2 | Name | `3537:3239` | `/onboarding/name` | day | One auto-focused field; Flux asks in a bubble. |
 | A3 | Reasons | `3537:3286` | `/onboarding/reasons` | day | Pick up to 3 pills; picked = navy tactile pill; pre-fills the first block list. |
-| A4 | Meet Flux | `3537:3357` | `/onboarding/flux` | day | Egg glows; three rules in pastel badges. |
+| A4 | Meet Flux | `3537:3357` | `/onboarding/flux` | day | Bloom Flux on the sky; white sheet with three promises (sun / moon / check). |
 | A5 | Allow blocking | `3537:3407` | `/onboarding/blocking` | day | Plain-language disclosure, then OS prompt. Text changes per platform (Screen Time / Accessibility / Windows helper). |
 | A6 | Notifications | `3537:3468` | `/onboarding/notifications` | day | Skip adds a reminder card on Today. |
 | A7 | First focus | `3537:3527` | `/onboarding/first-focus` | day | Starts a real 25-min session. |
@@ -34,7 +34,7 @@ Phase = background from `docs/design-system.md` (day / night / twilight / sunset
 |---|---|---|---|---|---|
 | C1 | Focus tab | `3538:3742` | `/focus` | day | Flux resting, presets, Start, scheduled session cards. |
 | C2 | Focus setup | `3538:3818` | `/focus` + sheet | day | Big numeral with − / +, presets, settings card. |
-| C3 | Focus running | `3536:3316` | `/session` | night | Progress ring with Flux orb, timer, "Blocked" chip, hold to pause. Full-screen, no nav pill. |
+| C3 | Focus running | `3536:3316` | `/session` | night | Glow + thin white progress ring with knob, Flux 200, Geist Bold 76 timer, "Blocked" chip, hold to pause, faint clouds. Full-screen, no nav pill. |
 | C4 | Break | `3540:3472` | `/session/break` | twilight | Flux with mug; "Still blocked"; end early. |
 | C5 | Time's up | `3540:3516` | `/session` + sheet | night | Wrap up / Keep going (overtime 1.5×, cap 60 min). |
 | C6 | Session summary | `3540:3589` | `/session/summary` | sunset | Big minutes number, inline stats, Flux progress, mark done, mood. |

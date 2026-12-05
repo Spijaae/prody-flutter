@@ -24,6 +24,7 @@ Future<void> _loadFonts() async {
   final fonts = {
     'Lato': ['Light', 'Regular', 'SemiBold', 'Bold', 'Black'].map((w) => 'assets/fonts/Lato-$w.ttf'),
     'DMSerifText': ['assets/fonts/DMSerifText-Regular.ttf'],
+    'Geist': ['assets/fonts/geist/Geist-Bold.ttf'],
     'IconlyLight': ['assets/fonts/iconly/IconlyLight.ttf'],
     'IconlyBold': ['assets/fonts/iconly/IconlyBold.ttf'],
   };
@@ -74,6 +75,12 @@ void main() {
     c.read(routerProvider).go('/today');
     await _settle(t);
     await _shot(t, 'island_today');
+    c.read(routerProvider).go('/session');
+    await _settle(t);
+    await _shot(t, 'c3_running');
+    c.read(routerProvider).go('/onboarding/flux');
+    await _settle(t);
+    await _shot(t, 'a4_flux');
     await t.runAsync(c.read(sessionProvider.notifier).pause);
     c.read(routerProvider).go('/tasks');
     await _settle(t);
