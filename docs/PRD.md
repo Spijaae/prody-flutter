@@ -1,0 +1,121 @@
+# Prody — product rules (PRD)
+
+Personal build, MVP. Audience: the owner, an adult who plans in the morning and focuses in long blocks. Platforms: Windows, Android, iOS.
+
+## 1. Core loop
+
+1. **Plan** the day: add tasks, give them a priority and optionally a time block.
+2. **Focus**: start a session now or let a scheduled one start on time. The chosen apps are blocked.
+3. **Earn**: points per focus minute; Flux grows with total focus time.
+4. **Review**: in the evening, wrap up the day and roll unfinished tasks to tomorrow.
+
+## 2. Tasks
+
+- Fields: title, priority P1–P4, optional date, optional time block (start + duration), optional steps (subtasks), optional note, `focusable` (shows a play button), done/undone.
+- Priority maps to the Eisenhower matrix and is shown as a coloured bar plus words, never a colour alone:
+
+| P | Meaning | Colour token |
+|---|---|---|
+| P1 | Do now | `red` |
+| P2 | Schedule | `orange` |
+| P3 | Later / delegate | `blue` |
+| P4 | Someday | `sub` (grey) |
+
+- Quick add parses natural language into chips the user can tap to fix (B3): `tomorrow 3pm 45m p1 Design System` → date, time, duration, priority, title. The parser is local and rule-based (no AI service).
+- Deleting a task: from the ··· menu, with a confirmation that names the task. No typed phrase is needed for tasks.
+- "Move to tomorrow" (E1) moves the date to tomorrow and keeps everything else.
+
+## 3. Focus sessions
+
+### 3.1 Starting
+- **Start now** from the Focus tab (C1/C2) or a task's play button (B4). Presets: 25, 45, 60, 90 min; custom 5–180 min in 5-minute steps.
+- **Scheduled** sessions (D1): name, personal/work, start time, duration, weekdays, block list, reminder lead time, note to self.
+- A notification arrives **5 minutes before** a scheduled session (lead time set in Me: 0, 5, 10, 15). If it isn't tapped, the session **starts silently on time** with blocking on.
+
+### 3.2 Running (C3)
+- Shows task name, current step, a progress ring, the time left, the end time and a "Blocked" chip with the block-list name.
+- Pause requires **press and hold** (≈1 s). A paused session keeps apps blocked.
+- **Breaks** (C4): the user picks the length (default 5 min). Apps stay blocked during a break. "End break early" returns to focus.
+
+### 3.3 Ending
+- At planned end the app **always notifies** (C5): "Wrap up" or "Keep going".
+- **Overtime** ("Keep going"): minutes past the plan earn **1.5×** points, **capped at +60 minutes** of overtime. At the cap the session ends automatically, so nobody stays locked out by mistake.
+- **Summary** (C6): minutes focused, three inline stats (points, blocks prevented, steps done), Flux progress, "Mark done" for the linked task, optional mood (Hard / Okay / Great).
+- If Flux crosses a stage, show **Flux grew** (C7) after the summary.
+
+### 3.4 Emergency exit (D5)
+- Available while a session runs, from the ··· button.
+- **2 uses per week** (weeks start Monday, local time). The sheet shows the trade in plain words: "2 → 1 left this week · apps unblock for 30 min · points kept".
+- The user must type **`This is an emergency`** exactly (case-insensitive, trimmed).
+- Effect: blocking pauses for **30 minutes** and the session timer keeps running; blocking returns after 30 min if the session is still running. No points are lost; no penalty.
+- The same sheet offers **End session**: it ends now and the minutes already focused still count.
+- At 0 uses left, the button is disabled with the date it resets.
+
+### 3.5 Blocked-app shield (D4)
+- Title by category ("Short videos can wait"), subtitle `<N> minutes into <session>. Your note: <note>`.
+- Buttons: **Back to focus** (primary) and **I really need it** (opens the emergency exit in Prody).
+- On iOS the shield must fit Apple's fixed layout: icon, title, subtitle, two buttons and a background colour.
+
+### 3.6 Schedules: delete (D7)
+- Deleting a scheduled session requires typing **`delete focus`**. The sheet says what is lost (future occurrences) and what stays (history, points, Flux).
+- Not available while that session is running (button disabled with the reason).
+
+### 3.7 Missed sessions (E4)
+- A session is **missed** when its start time passed but it couldn't run (device off, blocking permission off, app killed). Today shows a calm one-line card: "Missed 14:00 Deep work · Reschedule". No penalty.
+- If blocking permission is off, Today shows "Blocking is off · Fix" (deep link to the right OS setting).
+
+## 4. Points
+
+| Event | Points |
+|---|---|
+| Focus | `floor(minutes × 10 / 25)` → 10 per 25 min, pro-rated |
+| Overtime | Overtime minutes × 1.5 at the same rate, overtime capped at 60 min |
+| Setup checklist item done (B6) | +50 each (one time): add 3 tasks, allow blocking, allow notifications, set a block list, schedule a session |
+| Emergency exit | 0 change (points kept) |
+
+Points are shown on Today (pill, top right). They are a feel-good counter only and buy nothing in the MVP.
+
+## 5. Flux
+
+- Grows by **total focus minutes, ever**. It never shrinks or dies, and rest days are safe.
+- Stages (4):
+
+| # | Stage | Reached at |
+|---|---|---|
+| 1 | Seed (egg) | install |
+| 2 | Sprout | first completed session (any length ≥ 5 min) |
+| 3 | Flux | 10 h total |
+| 4 | Bloom | 50 h total |
+
+- Moods (art variants): idle, focused (in orb), resting (mug, on breaks), sleeping (night/evening), happy (summary), proud (grew).
+- Role: hero on onboarding, focus and rewards; small companion avatar everywhere else. It speaks in DM Serif Text in a speech bubble, at most one bubble per screen.
+
+## 6. Rest days
+
+- The user picks up to **2 rest days per week** in Me (default Sat + Sun off: none chosen).
+- On a rest day scheduled sessions don't auto-start, no reminders fire, and no "missed" cards appear.
+
+## 7. Time of day ("mode changes with the day")
+
+| Phase | When | Used by |
+|---|---|---|
+| Day (sky) | default, planning screens | Today, Tasks, Insights, Me, onboarding |
+| Night | any running focus session; and after evening start (default 19:00, set in Me) | C3, C5, D5, E1; Today switches to night after evening start |
+| Twilight | breaks | C4 |
+| Sunset | session summary | C6, C7 |
+
+## 8. Onboarding (A1–A7)
+
+Welcome → Name → Reasons (pick up to 3 distraction types; they pre-fill the first block list) → Meet Flux → Allow blocking (plain-language disclosure first, then the OS prompt) → Notifications (skipping adds a card on Today) → First focus (25 min; Flux hatches when it ends; "Later" goes to Today).
+
+**Change from Figma:** A1 shows Apple/Google sign-in. This build has **no accounts**, so A1 has one primary button, "Get started", and no Terms/Privacy links.
+
+## 9. Insights (E2)
+
+- Week / Month toggle. Big number = focused time with change vs last period.
+- One bar chart (focus per day), three inline stats (sessions, avg length, tasks done), "Most blocked" category.
+- Counts only come from Prody's own data (sessions, its own block events). iOS does not give apps the user's screen time, so never show "time saved from Instagram".
+
+## 10. Out of scope (MVP)
+
+Accounts, sync between devices, cloud backup, social features, leaderboards, paid tiers, AI, website blocking on desktop, widgets (except the iOS Live Activity in milestone 6). A **manual JSON export/import** in Me is in scope so data can move between devices by hand.

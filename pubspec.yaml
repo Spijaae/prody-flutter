@@ -1,0 +1,42 @@
+name: prody
+description: Calm day planner and focus timer with app blocking and Flux.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+# M0: add runtime packages with `flutter pub add` so you get current compatible versions:
+#   flutter pub add flutter_riverpod go_router drift drift_flutter flutter_local_notifications window_manager flutter_svg win32 launch_at_startup
+#   flutter pub add dev:build_runner dev:drift_dev
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  # M0: download the font files into assets/fonts, then uncomment.
+  # fonts:
+  #   - family: Lato
+  #     fonts:
+  #       - asset: assets/fonts/Lato-Light.ttf
+  #         weight: 300
+  #       - asset: assets/fonts/Lato-Regular.ttf
+  #         weight: 400
+  #       - asset: assets/fonts/Lato-SemiBold.ttf
+  #         weight: 600
+  #       - asset: assets/fonts/Lato-Bold.ttf
+  #         weight: 700
+  #       - asset: assets/fonts/Lato-Black.ttf
+  #         weight: 900
+  #   - family: DMSerifText
+  #     fonts:
+  #       - asset: assets/fonts/DMSerifText-Regular.ttf
+  # assets:
+  #   - assets/flux/
+  #   - assets/icons/
