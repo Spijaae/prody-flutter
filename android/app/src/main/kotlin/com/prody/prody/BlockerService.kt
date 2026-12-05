@@ -24,9 +24,35 @@ class BlockerService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        try {
+            handle(event)
+        } catch (e: Throwable) {
+            CrashLog.write(this, "BlockerService event failed", e)
+        }
+    }
+
+    private var home: String? = null
+    private var homeAt = 0L
+
+    /** The default launcher is never blocked, whatever its category (vivo, Xiaomi, … use their own). */
+    private fun homePackage(): String? {
+        val now = System.currentTimeMillis()
+        if (now - homeAt > 60_000) {
+            homeAt = now
+            home = try {
+                packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+                    ?.activityInfo?.packageName
+            } catch (e: Exception) {
+                null
+            }
+        }
+        return home
+    }
+
+    private fun handle(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg == packageName || pkg in neverBlock) return
+        if (pkg == packageName || pkg in neverBlock || pkg == homePackage()) return
         BlockerState.load(this)
         if (!BlockerState.isBlocking()) return
         if (!shouldBlock(pkg)) return

@@ -90,7 +90,7 @@ class BlockerBridge(private val ctx: Context, messenger: BinaryMessenger) : Meth
                         BlockerState.endsAt = endsAt
                         BlockerState.save(ctx)
                     }
-                    OngoingNotifier.show(
+                    OngoingNotifier.showSafely(
                         ctx,
                         call.argument<String>("title") ?: "Focus",
                         call.long("countTo") ?: endsAt,
@@ -113,14 +113,25 @@ class BlockerBridge(private val ctx: Context, messenger: BinaryMessenger) : Meth
                     }
                     result.success(null)
                 }
+                "crashLog" -> result.success(CrashLog.read(ctx))
+                "clearCrashLog" -> {
+                    CrashLog.clear(ctx)
+                    result.success(null)
+                }
+                "logError" -> {
+                    CrashLog.write(ctx, "Dart error", null, call.argument<String>("text"))
+                    result.success(null)
+                }
                 "takePendingRoute" -> {
                     result.success(pendingRoute)
                     pendingRoute = null
                 }
                 else -> result.notImplemented()
             }
-        } catch (e: Exception) {
-            result.error("blocker", e.message, null)
+        } catch (e: Throwable) {
+            // Throwable, not Exception: an Error here (e.g. a missing OS method) must not kill the app.
+            CrashLog.write(ctx, "Bridge ${call.method} failed", e)
+            result.error("blocker", e.message ?: e.javaClass.simpleName, null)
         }
     }
 

@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.drawable.Icon
 import android.os.Build
 
 /**
@@ -26,7 +25,7 @@ object OngoingNotifier {
      * [countTo]: the moment the chronometer counts down to (session end, or break end).
      * [progress]: 0–100 of the planned session.
      */
-    fun show(c: Context, title: String, countTo: Long, status: String, progress: Int) {
+    private fun show(c: Context, title: String, countTo: Long, status: String, progress: Int, live: Boolean) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             // DEFAULT importance (silent): Live Updates are not promoted from LOW/MIN channels.
@@ -69,12 +68,11 @@ object OngoingNotifier {
             b.setShowWhen(false)
         }
 
-        if (Build.VERSION.SDK_INT >= 36) {
+        if (live && Build.VERSION.SDK_INT >= 36) {
             // Live Update: progress bar in the shade, short text in the chip/island when not counting.
             val style = Notification.ProgressStyle()
                 .setProgress(progress.coerceIn(0, 100))
                 .setStyledByProgress(false)
-                .setProgressTrackerIcon(Icon.createWithResource(c, R.drawable.ic_stat_flux))
                 .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100).setColor(NAVY)))
             b.setStyle(style)
             b.setRequestPromotedOngoing(true)
@@ -87,6 +85,20 @@ object OngoingNotifier {
             nm.notify(ID, b.build())
         } catch (e: SecurityException) {
             // POST_NOTIFICATIONS not granted: the session still runs, just without the island.
+        }
+    }
+
+    /** Never let the indicator take the app down: on any failure, post a plain notification. */
+    fun showSafely(c: Context, title: String, countTo: Long, status: String, progress: Int) {
+        try {
+            show(c, title, countTo, status, progress, live = true)
+        } catch (e: Throwable) {
+            CrashLog.write(c, "Live Update notification failed, using plain one", e)
+            try {
+                show(c, title, countTo, status, progress, live = false)
+            } catch (e2: Throwable) {
+                CrashLog.write(c, "Plain notification failed", e2)
+            }
         }
     }
 

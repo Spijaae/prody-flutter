@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
@@ -32,6 +33,11 @@ final _blockerStatusProvider = FutureProvider.autoDispose<BlockerStatus>((ref) a
   } catch (_) {
     return BlockerStatus.notSupported;
   }
+});
+
+final _crashLogProvider = FutureProvider.autoDispose<String?>((ref) async {
+  if (kIsWeb || !Platform.isAndroid) return null;
+  return AndroidBlocker.crashLog();
 });
 
 /// E3: Flux home + growth, settings card, export/import.
@@ -207,6 +213,8 @@ class MeScreen extends ConsumerWidget {
             children: [
               SettingRow(icon: PIcons.flag, label: 'Export backup', onTap: () => _export(context, ref)),
               SettingRow(icon: PIcons.calendar, label: 'Import backup', onTap: () => _import(context, ref)),
+              if (ref.watch(_crashLogProvider).value != null)
+                SettingRow(icon: PIcons.shield, label: 'Copy crash log', value: 'Then clear', onTap: () => _copyCrashLog(context, ref)),
             ],
           ),
         ),
@@ -230,6 +238,17 @@ class MeScreen extends ConsumerWidget {
       ),
     );
     if (v != null) await ref.read(settingsRepoProvider).update((s) => s.copyWith(name: v.trim()));
+  }
+
+  Future<void> _copyCrashLog(BuildContext context, WidgetRef ref) async {
+    final log = await AndroidBlocker.crashLog();
+    if (log == null) return;
+    await Clipboard.setData(ClipboardData(text: log));
+    await AndroidBlocker.clearCrashLog();
+    ref.invalidate(_crashLogProvider);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Crash log copied. Paste it in a message to share it.')));
+    }
   }
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {

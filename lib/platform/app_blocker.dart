@@ -185,6 +185,28 @@ class AndroidBlocker extends AppBlocker {
         );
       }).asBroadcastStream();
 
+  /// On-device crash log (files/crash.txt). Null when empty or not on Android.
+  static Future<String?> crashLog() async {
+    try {
+      return await _ch.invokeMethod<String>('crashLog');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> clearCrashLog() async {
+    try {
+      await _ch.invokeMethod('clearCrashLog');
+    } catch (_) {}
+  }
+
+  /// Appends a Dart error to the crash log. Never throws.
+  static Future<void> logError(Object error, StackTrace? stack) async {
+    try {
+      await _ch.invokeMethod('logError', {'text': '$error\n${stack ?? ''}'});
+    } catch (_) {}
+  }
+
   /// Routes sent by the native side: the shield's buttons and the ongoing notification.
   /// [onRoute] gets "/session" or "/session?exit=1". Also delivers a route that cold-started the app.
   static Future<void> listenForRoutes(void Function(String route) onRoute) async {
