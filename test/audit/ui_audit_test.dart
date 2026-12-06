@@ -70,6 +70,17 @@ Future<String> _seed(AppDb db, ProviderContainer c) async {
   await tasks.setDone(done, true);
   await tasks.add(title: 'Website testing', priority: 2, date: today.add(const Duration(days: 1)), durationMin: 45);
   await tasks.add(title: 'Clean up Figma pages', priority: 4);
+  await c.read(meetingsRepoProvider).add(title: 'Onboarding review', at: now, transcript: '''
+Rhea: Thanks for joining. Today we need to settle the onboarding redesign and the launch date.
+Akash: The new onboarding flow tested well with five users last week. Most people finished setup in under two minutes.
+Rhea: Great. The main problem was the blocking permission screen, people did not understand why we need accessibility.
+Akash: I'll rewrite the permission screen copy by Friday.
+Rhea: We decided to launch the onboarding redesign on the 15th.
+Rhea: Can you send the test recordings to the design team?
+Akash: Sure, I can do that tomorrow.
+Rhea: We also need to update the screenshots in the store listing.
+Rhea: The onboarding redesign test results will go into the launch review with the permission screen changes.
+''');
   await c.read(schedulesRepoProvider).upsert(SchedulesCompanion.insert(
         id: 'sch1',
         name: 'Deep work',
@@ -186,6 +197,9 @@ void main() {
       await shot('e2_insights', '/insights');
       await shot('e3_me', '/me');
       await shot('f1_sync', '/sync');
+      await shot('f2_meetings', '/meetings');
+      final meetingId = (await t.runAsync(() => c.read(meetingsRepoProvider).watchAll().first))!.first.id;
+      await shot('f3_meeting', '/meetings/$meetingId');
       await shot('c6_summary', '/session/summary/run1');
       await shot('c7_grew', '/session/grew');
       await shot('c3_running', '/session',

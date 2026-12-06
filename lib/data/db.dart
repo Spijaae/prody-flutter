@@ -148,6 +148,23 @@ class Reflections extends Table {
   Set<Column<Object>> get primaryKey => {date};
 }
 
+/// Meeting notes (PRD 12): the transcript is kept; notes are made from it on the device.
+@DataClassName('MeetingRow')
+class Meetings extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get transcript => text()();
+
+  /// JSON list of action-item titles already added to tasks.
+  TextColumn get addedJson => text().withDefault(const Constant('[]'))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 @DataClassName('SettingRow')
 class Settings extends Table {
   TextColumn get key => text()();
@@ -168,6 +185,7 @@ class Settings extends Table {
   BlockEvents,
   PointsLedger,
   Reflections,
+  Meetings,
   Settings,
 ])
 class AppDb extends _$AppDb {
@@ -180,10 +198,14 @@ class AppDb extends _$AppDb {
             ));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) await m.createTable(meetings);
+        },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
           // Change tracking for Wi-Fi sync (idempotent; also stamps rows from before it existed).
@@ -203,6 +225,7 @@ class AppDb extends _$AppDb {
         blockEvents,
         pointsLedger,
         reflections,
+        meetings,
         settings,
       ];
 }

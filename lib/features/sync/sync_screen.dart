@@ -32,7 +32,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
 
   @override
   void deactivate() {
-    ref.read(syncProvider.notifier).hideCode();
+    // Leaving the screen closes pairing; after this frame, since providers can't change mid-build.
+    final c = ref.read(syncProvider.notifier);
+    Future.microtask(c.hideCode);
     super.deactivate();
   }
 

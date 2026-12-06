@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
@@ -363,4 +365,35 @@ class BlockListsRepo {
           ));
     }
   }
+}
+
+/// Meeting transcripts (PRD 12). Notes are made from the transcript when shown.
+class MeetingsRepo {
+  MeetingsRepo(this.db);
+  final AppDb db;
+
+  Stream<List<MeetingRow>> watchAll() =>
+      (db.select(db.meetings)..orderBy([(m) => OrderingTerm(expression: m.at, mode: OrderingMode.desc)])).watch();
+
+  Stream<MeetingRow?> watchOne(String id) => (db.select(db.meetings)..where((m) => m.id.equals(id))).watchSingleOrNull();
+
+  Future<String> add({required String title, required DateTime at, required String transcript}) async {
+    final id = newId();
+    final now = DateTime.now();
+    await db.into(db.meetings).insert(MeetingsCompanion.insert(id: id, title: title, at: at, transcript: transcript, createdAt: now, updatedAt: now));
+    return id;
+  }
+
+  Future<void> rename(String id, String title) => (db.update(db.meetings)..where((m) => m.id.equals(id)))
+      .write(MeetingsCompanion(title: Value(title), updatedAt: Value(DateTime.now())));
+
+  /// Remembers which action items became tasks, so they show as added.
+  Future<void> markAdded(String id, Iterable<String> titles) async {
+    final row = await (db.select(db.meetings)..where((m) => m.id.equals(id))).getSingle();
+    final all = {...(jsonDecode(row.addedJson) as List).cast<String>(), ...titles}.toList();
+    await (db.update(db.meetings)..where((m) => m.id.equals(id)))
+        .write(MeetingsCompanion(addedJson: Value(jsonEncode(all)), updatedAt: Value(DateTime.now())));
+  }
+
+  Future<void> delete(String id) => (db.delete(db.meetings)..where((m) => m.id.equals(id))).go();
 }

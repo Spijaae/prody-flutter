@@ -56,6 +56,7 @@ abstract final class SyncStore {
     'block_events': 'id',
     'points_ledger': 'id',
     'reflections': 'date',
+    'meetings': 'id',
   };
 
   static const _now = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)";

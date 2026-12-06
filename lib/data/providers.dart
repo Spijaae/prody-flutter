@@ -16,6 +16,9 @@ final sessionsRepoProvider = Provider((ref) => SessionsRepo(ref.watch(dbProvider
 final schedulesRepoProvider = Provider((ref) => SchedulesRepo(ref.watch(dbProvider)));
 final blockListsRepoProvider = Provider((ref) => BlockListsRepo(ref.watch(dbProvider)));
 final settingsRepoProvider = Provider((ref) => SettingsRepo(ref.watch(dbProvider)));
+final meetingsRepoProvider = Provider((ref) => MeetingsRepo(ref.watch(dbProvider)));
+final meetingsProvider = StreamProvider<List<MeetingRow>>((ref) => ref.watch(meetingsRepoProvider).watchAll());
+final meetingProvider = StreamProvider.family<MeetingRow?, String>((ref, id) => ref.watch(meetingsRepoProvider).watchOne(id));
 
 /// Settings loaded at startup (initial value) and kept live.
 final initialSettingsProvider = Provider<AppSettings>((ref) => const AppSettings());

@@ -149,8 +149,21 @@ Accounts, cloud sync or cloud backup (devices sync over home Wi-Fi only, section
 - **Apps:** Android and Windows have everything. The **web app** (GitHub Pages) has tasks, focus timer, Flux and insights, but can't block apps or notify, and keeps its own data in the browser.
 - **Sync over Wi-Fi** (Me → Sync over Wi-Fi). No cloud, no account; both devices on the same network with Prody open.
   - **Pairing:** one device taps **Show a code** (6 digits, valid 5 minutes, used once, closed after 5 wrong tries); the other picks it under **Nearby** (or types its address) and enters the code. Each pair gets its own random key.
-  - **What syncs:** tasks and steps, schedules, block lists, finished focus sessions, points, emergency uses, block events, evening notes. **Not synced:** per-device settings (name, evening time, Start with Windows, blocking permission). A session still running stays on its device until it ends.
+  - **What syncs:** tasks and steps, schedules, block lists, finished focus sessions, points, emergency uses, block events, evening notes, meeting notes. **Not synced:** per-device settings (name, evening time, Start with Windows, blocking permission). A session still running stays on its device until it ends.
   - **Conflicts:** the most recent edit of a row wins; a delete wins over an older edit; a step whose task was deleted is dropped.
   - **When:** right after pairing, on **Sync now**, when Prody opens or comes back to the front, and every 10 minutes while open.
   - Traffic is encrypted with the pair's key (AES-GCM). Backups never include the sync identity or keys.
   - Each device keeps its own default block list, so after the first sync there can be two; delete the one you don't want.
+
+## 12. Meeting notes
+
+- **Where:** Me → Meeting notes. One primary action, **New notes**.
+- **Input:** a transcript, pasted or opened from a file (`.txt`, `.vtt` from Zoom/Teams/Meet, `.srt`). "Name: words" lines, WebVTT voices and SRT are read; timestamps are ignored.
+- **Made on the device by rules** (no model, no network):
+  - **Speakers:** share of words per person.
+  - **Summary:** 2–4 sentences that share the most content words with the rest of the meeting (not questions, not decisions or action items).
+  - **Decided:** sentences like "we decided / agreed / let's go with…".
+  - **Action items:** "I'll… / I'm going to… / let me…" (owner: the speaker), "can you… ?" / "please…" (owner: whoever answers next), "we need to… / next step…" (no owner). Due words become a date: today, tomorrow, end of week, next week, a weekday (the next one; today's name means a week from today).
+- **Mine:** an item is yours when the owner matches your first name in Me, or the transcript has no speakers and you said "I'll…". Yours start ticked.
+- **Add N to tasks:** each ticked item becomes a task due on its date (or today), priority 2 if due within 2 days, with the note `From "<meeting>": <sentence>`. An item is added once; it shows as added afterwards.
+- **Recording live calls** on Windows (system audio + mic, transcribed on the device by whisper.cpp) is milestone M11b; until then, use the call app's own transcript.

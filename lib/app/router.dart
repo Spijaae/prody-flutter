@@ -18,6 +18,7 @@ import '../features/session/session_mini_bar.dart';
 import '../features/session/session_screen.dart';
 import '../features/session/shield_screen.dart';
 import '../features/session/summary_screen.dart';
+import '../features/meetings/meetings_screen.dart';
 import '../features/sync/sync_screen.dart';
 import '../features/tasks/task_detail_screen.dart';
 import '../features/tasks/tasks_screen.dart';
@@ -64,6 +65,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: '/schedules/:id', pageBuilder: (_, s) => pPage(s, ScheduleScreen(id: s.pathParameters['id']), motion: PageMotion.slide)),
       GoRoute(
           path: '/blocklists/:id', pageBuilder: (_, s) => pPage(s, BlockListScreen(id: s.pathParameters['id']!), motion: PageMotion.slide)),
+      GoRoute(path: '/meetings', pageBuilder: (_, s) => pPage(s, const MeetingsScreen(), motion: PageMotion.slide)),
+      GoRoute(
+          path: '/meetings/:id', pageBuilder: (_, s) => pPage(s, MeetingScreen(id: s.pathParameters['id']!), motion: PageMotion.slide)),
       GoRoute(path: '/sync', pageBuilder: (_, s) => pPage(s, const SyncScreen(), motion: PageMotion.slide)),
       GoRoute(path: '/evening', pageBuilder: (_, s) => pPage(s, const EveningScreen(), motion: PageMotion.zoom)),
       GoRoute(path: '/welcome', pageBuilder: (_, s) => pPage(s, const WelcomeScreen(), motion: PageMotion.zoom)),

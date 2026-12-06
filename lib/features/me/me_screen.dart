@@ -239,6 +239,16 @@ class MeScreen extends ConsumerWidget {
           child: Column(
             children: [
               SettingRow(
+                icon: PIcons.chat,
+                label: 'Meeting notes',
+                value: switch (ref.watch(meetingsProvider).value?.length ?? 0) {
+                  0 => 'New',
+                  1 => '1 meeting',
+                  final n => '$n meetings',
+                },
+                onTap: () => context.push('/meetings'),
+              ),
+              SettingRow(
                 icon: PIcons.steps,
                 label: 'Sync over Wi-Fi',
                 value: switch (ref.watch(syncPeersProvider).value?.length ?? 0) {
