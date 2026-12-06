@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
+import '../../core/motion/motion.dart';
 import '../../core/theme/phase.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/buttons.dart';
@@ -12,8 +13,11 @@ import '../../core/widgets/p_icon.dart';
 import '../../core/widgets/sky.dart';
 import '../../data/db.dart';
 import '../../data/providers.dart';
+import '../../core/rules/tomorrow_planner.dart';
+import 'tomorrow_service.dart';
 
-/// E1: focused time, tasks done, move unfinished to tomorrow, optional line, "Wrap up the day".
+/// E1: focused time, tasks done, suggestions for tomorrow (ticked ones are planned on wrap-up),
+/// optional line, "Wrap up the day".
 class EveningScreen extends ConsumerStatefulWidget {
   const EveningScreen({super.key});
 
@@ -23,6 +27,7 @@ class EveningScreen extends ConsumerStatefulWidget {
 
 class _EveningScreenState extends ConsumerState<EveningScreen> {
   final _note = TextEditingController();
+  Set<int>? _picked;
 
   @override
   void dispose() {
@@ -42,8 +47,12 @@ class _EveningScreenState extends ConsumerState<EveningScreen> {
             .fold<int>(0, (a, r) => a + r.focusedSec + r.overtimeSec) ~/
         60;
     final done = tasks.where((t) => t.doneAt != null).length;
-    final open = tasks.where((t) => t.doneAt == null).toList();
-    final repo = ref.read(tasksRepoProvider);
+    final plan = ref.watch(tomorrowPlanProvider).value;
+    // Ticks start from the planner's picks and are the user's from then on.
+    if (plan != null && _picked == null) {
+      _picked = {for (var i = 0; i < plan.items.length; i++) if (plan.items[i].selected) i};
+    }
+    final picks = plan == null ? const <Suggestion>[] : [for (final i in _picked ?? const <int>{}) plan.items[i]];
 
     return Scaffold(
       body: SkyBackground(
@@ -81,44 +90,8 @@ class _EveningScreenState extends ConsumerState<EveningScreen> {
                   ],
                 ),
                 const SizedBox(height: 24),
-                if (open.isNotEmpty) ...[
-                  Text('Still open', style: PText.headline.copyWith(color: PColors.onNight)),
-                  const SizedBox(height: 8),
-                  for (final t in open)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Glass(
-                        night: true,
-                        radius: 16,
-                        shadow: false,
-                        padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
-                        child: Row(
-                          children: [
-                            Expanded(child: Text(t.title, style: PText.body.copyWith(color: PColors.onNight))),
-                            TextButton(
-                              onPressed: () => repo.moveToTomorrow(t.id),
-                              style: TextButton.styleFrom(foregroundColor: PColors.onNight, minimumSize: const Size(44, 44)),
-                              child: const Text('Tomorrow'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  if (open.length > 1)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () async {
-                          for (final t in open) {
-                            await repo.moveToTomorrow(t.id);
-                          }
-                        },
-                        style: TextButton.styleFrom(foregroundColor: PColors.onNightSub),
-                        child: const Text('Move all to tomorrow'),
-                      ),
-                    ),
-                  const SizedBox(height: 16),
-                ],
+                _ForTomorrow(picked: _picked, onToggle: (i) => setState(() => _picked!.contains(i) ? _picked!.remove(i) : _picked!.add(i))),
+                const SizedBox(height: 16),
                 TextField(
                   controller: _note,
                   maxLines: 2,
@@ -132,8 +105,9 @@ class _EveningScreenState extends ConsumerState<EveningScreen> {
                 ),
                 const SizedBox(height: 24),
                 PrimaryButton.onNight(
-                  label: 'Wrap up the day',
+                  label: picks.isEmpty ? 'Wrap up the day' : 'Wrap up · plan ${picks.length} for tomorrow',
                   onPressed: () async {
+                    await applyTomorrowPlan(ref.read(tasksRepoProvider), picks, now);
                     await ref.read(sessionsRepoProvider).wrapDay(today, _note.text.trim().isEmpty ? null : _note.text.trim());
                     if (context.mounted) context.go('/today');
                   },
@@ -145,4 +119,107 @@ class _EveningScreenState extends ConsumerState<EveningScreen> {
       ),
     );
   }
+}
+
+/// "For tomorrow": the planner's suggestions with a tick each. Calm: one line of why per row.
+class _ForTomorrow extends ConsumerWidget {
+  const _ForTomorrow({required this.picked, required this.onToggle});
+  final Set<int>? picked;
+  final ValueChanged<int> onToggle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final plan = ref.watch(tomorrowPlanProvider).value;
+    if (plan == null) return const SizedBox(height: 8);
+    final picks = [for (final i in picked ?? const <int>{}) plan.items[i]];
+    final planned = plan.plannedMin(picks);
+    final load = plan.restDay
+        ? 'Tomorrow is a rest day, so nothing is ticked.'
+        : picks.isEmpty
+            ? 'Tick what you want on tomorrow\'s list.'
+            : plan.usualFocusMin > 0
+                ? 'About ${Fmt.total(planned)} ticked · you usually focus ${Fmt.total(plan.usualFocusMin)}'
+                : 'About ${Fmt.total(planned)} ticked';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text('For tomorrow', style: PText.headline.copyWith(color: PColors.onNight))),
+        const SizedBox(height: 4),
+        Text(
+          plan.items.isEmpty ? 'Nothing to carry over. Tomorrow starts clean.' : load,
+          style: PText.caption.copyWith(color: PColors.onNightSub),
+        ),
+        const SizedBox(height: 10),
+        for (var i = 0; i < plan.items.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Reveal(
+              delay: PMotionX.staggerAt(i),
+              child: _SuggestionRow(s: plan.items[i], on: picked?.contains(i) ?? false, onTap: () => onToggle(i)),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _SuggestionRow extends StatelessWidget {
+  const _SuggestionRow({required this.s, required this.on, required this.onTap});
+  final Suggestion s;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        checked: on,
+        button: true,
+        label: '${s.title}. ${s.reason}',
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Glass(
+            night: true,
+            radius: 16,
+            shadow: false,
+            padding: const EdgeInsets.fromLTRB(4, 6, 16, 6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: PSpace.minTap,
+                  height: PSpace.minTap,
+                  child: Center(
+                    child: AnimatedContainer(
+                      duration: PMotionX.reduced(context) ? Duration.zero : PMotion.state,
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: on ? PColors.onNight : Colors.transparent,
+                        border: Border.all(color: on ? PColors.onNight : PColors.onNightSub, width: 2),
+                      ),
+                      child: on ? const Icon(Icons.check_rounded, size: 16, color: PColors.navy) : null,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: PText.body.copyWith(color: PColors.onNight)),
+                      const SizedBox(height: 2),
+                      Text(s.reason, maxLines: 2, overflow: TextOverflow.ellipsis, style: PText.caption.copyWith(color: PColors.onNightSub)),
+                    ],
+                  ),
+                ),
+                if (s.durationMin != null) ...[
+                  const SizedBox(width: 8),
+                  Text(Fmt.durShort(s.durationMin!), style: PText.caption.copyWith(color: PColors.onNightSub)),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
 }

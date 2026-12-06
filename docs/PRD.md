@@ -25,6 +25,23 @@ Personal build, MVP. Audience: the owner, an adult who plans in the morning and 
 - Deleting a task: from the ··· menu, with a confirmation that names the task. No typed phrase is needed for tasks.
 - "Move to tomorrow" (E1) moves the date to tomorrow and keeps everything else.
 
+### 2.1 Suggestions for tomorrow (E1)
+Worked out **on the device** with plain rules (no AI service, no network), from the last four weeks of tasks and focus. Shown on the evening screen as "For tomorrow", at most **6**, each with one line saying why:
+
+| Kind | When | Why line | Ticked by default |
+|---|---|---|---|
+| Carry over | Open task dated today | "2 of 4 steps done · next: Colours", "Started today · 25 min in", or "Not done today" | P1/P2, or started |
+| Overdue | Open task dated before today | "Overdue by 3 days" | P1/P2 |
+| Habit | Same title done on 4+ of the last 7 days, or on 2+ earlier days with tomorrow's weekday | "You've done this 5 of the last 7 days" / "You usually do this on Tuesdays" | 5+ of 7 days, or 3+ same weekdays |
+| Follow-up | Task done today starting with draft, write, design, call, meet, meeting with, interview, submit, apply for | "Follows "Draft launch email", done today" → "Review launch email" | No |
+
+- Ranking: kind (carry over > overdue > habit > follow-up), then priority, then started work.
+- Nothing already on tomorrow's list (same title, case-insensitive) is suggested.
+- The ticked total is kept to a **usual day**: the average focus on days you focused in the last 14 days. Lower-ranked ticks are dropped until it fits (at least one stays). The line reads "About 1h 45m ticked · you usually focus 2h".
+- Carry-overs keep their remaining time (the planned length scaled by open steps).
+- If tomorrow is a rest day, suggestions show but nothing is ticked.
+- **Wrap up** applies the ticks: existing tasks move to tomorrow (time block kept), new ones (habits, follow-ups) are created for tomorrow. The button says how many: "Wrap up · plan 3 for tomorrow".
+
 ## 3. Focus sessions
 
 ### 3.1 Starting

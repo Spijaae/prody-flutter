@@ -28,5 +28,17 @@ Generate the platform folders, wire packages, fonts and icons, and get an empty 
 ## M7 · Onboarding, review, polish (2–3 days)
 > Build A1–A7 (A1 with one "Get started" button, no accounts), E1 evening reflection, E2 insights with a simple bar chart (custom painter or fl_chart), E3 Me with settings and JSON export/import. Notifications: 5-min reminder, time's up, missed. Then run an accessibility pass (tap targets, semantics labels, text scaling, reduced motion) and a visual pass against every Figma node.
 
+## M8 · Suggestions for tomorrow (done)
+> Pure-Dart `TomorrowPlanner` in lib/core/rules (carry over, overdue, habits, follow-ups, usual-day fit) with tests, and E1 "For tomorrow" with ticks applied on wrap-up. PRD 2.1.
+
+## M9 · Laptop: Windows app + web app
+> Windows: a GitHub Actions workflow (windows-latest, free for this repo) that runs analyze/test and uploads `prody-windows.zip` (the Release folder) as an artifact, plus a release on tags. Web: guard every `dart:io` / platform-plugin call with `kIsWeb` and show "not supported here" states (no blocking, no notifications on web), add drift's web assets (sqlite3.wasm + drift_worker.js) in CI, and deploy `flutter build web --base-href /<repo>/` to GitHub Pages. The web app keeps its own data in the browser; it can't block apps.
+
+## M10 · Sync over home Wi-Fi
+> No cloud and no account. Devices on the same network find each other (UDP broadcast on the LAN), pair once with a 6-digit code shown on one device and typed on the other (shared key stored on both), then exchange changes over a local HTTP endpoint. Schema v2: `updatedAt` on every synced table plus a `deleted` tombstone; merge is last-write-wins per row by `updatedAt`, ties by device id. Sync runs on open, on wrap-up and every 10 min while both are awake. Synced: tasks, steps, schedules, block lists, session runs, points, reflections. Not synced: settings that are per device (Start with Windows, blocking permission). The web app on GitHub Pages can't reach LAN devices (browsers block it), so it is not part of sync.
+
+## M11 · Meeting notes for online calls (Windows)
+> Record a Zoom/Meet/Teams call on the laptop: WASAPI loopback (what you hear) mixed with the mic (what you say), saved as 16 kHz mono WAV in the app folder, with a clear "Recording" state and Stop. Transcribe on the device with whisper.cpp (bundled DLL; the user downloads a model file once from Me, e.g. base.en ≈ 140 MB, stored locally). Notes are made locally: a short summary from the most important sentences, decisions ("we decided", "agreed"), and action items ("I'll", "can you", "by Friday", "action item") that become Prody tasks with one tap. Recording always starts by hand and shows a reminder to tell the other people.
+
 ## Later (not MVP)
 Desktop website blocking, home-screen widgets, sync, themes for Flux, sound.

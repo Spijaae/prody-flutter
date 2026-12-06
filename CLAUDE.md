@@ -8,7 +8,7 @@ This is a **personal build**. It runs on the owner's own Windows PC, Android pho
 
 | Concern | Choice |
 |---|---|
-| App | Flutter (stable channel), Dart 3, one codebase for `windows`, `android`, `ios` |
+| App | Flutter (stable channel), Dart 3, one codebase for `windows`, `android`, `ios`, plus a limited `web` build (no blocking) |
 | State | `flutter_riverpod` (code-gen not required; plain providers are fine) |
 | Navigation | `go_router` with a `StatefulShellRoute` for the 5 tabs |
 | Storage | `drift` + `drift_flutter` (SQLite on every platform) |
@@ -47,7 +47,7 @@ Platform-specific blocking lives behind one Dart interface (`AppBlocker`), imple
 5. Calm UI: one primary action per screen, no extra cards, badges, gradients or labels beyond the Figma screen.
 6. Accessibility: minimum tap target 44×44, text scales with the system setting, every icon button has a tooltip/semantics label, and honour reduced motion.
 7. Platform code goes in `windows/runner`, `android/app/src/main/kotlin`, and `ios/Runner` (plus extensions). Guard every call with a platform check and a graceful "not supported here" state.
-8. Never add a network call, an analytics SDK, or a paid service.
+8. Never add an internet call, an analytics SDK, or a paid service. The one network exception is **sync between the owner's own devices on the local Wi-Fi** (M10): LAN only, paired with a code, never through a server. "AI" features run on the device (rules, or a local model like whisper.cpp).
 
 ## Commands
 
