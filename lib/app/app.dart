@@ -9,6 +9,7 @@ import '../features/schedules/schedule_service.dart';
 import '../features/session/session_controller.dart';
 import '../platform/app_blocker.dart';
 import '../platform/notifications.dart';
+import '../sync/sync_controller.dart';
 import 'router.dart';
 
 class ProdyApp extends ConsumerStatefulWidget {
@@ -29,6 +30,7 @@ class _ProdyAppState extends ConsumerState<ProdyApp> with WidgetsBindingObserver
       if (!mounted) return;
       if (ref.read(sessionProvider) != null) ref.read(routerProvider).go('/session');
       unawaited(ref.read(scheduleServiceProvider).sync());
+      ref.read(syncProvider); // starts Wi-Fi sync if a device is paired
       _onNotificationTap();
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
         unawaited(AndroidBlocker.listenForRoutes(_openNativeRoute));
@@ -49,6 +51,7 @@ class _ProdyAppState extends ConsumerState<ProdyApp> with WidgetsBindingObserver
       unawaited(ref.read(sessionProvider.notifier).applyIslandActions());
       unawaited(ref.read(scheduleServiceProvider).sync());
       unawaited(ref.read(scheduleServiceProvider).autoStartDue(context));
+      unawaited(ref.read(syncProvider.notifier).syncAll(quiet: true));
     }
   }
 

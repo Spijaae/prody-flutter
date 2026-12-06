@@ -142,4 +142,15 @@ Welcome → Name → Reasons (pick up to 3 distraction types; they pre-fill the 
 
 ## 10. Out of scope (MVP)
 
-Accounts, sync between devices, cloud backup, social features, leaderboards, paid tiers, AI, website blocking on desktop, widgets (except the iOS Live Activity in milestone 6). A **manual JSON export/import** in Me is in scope so data can move between devices by hand.
+Accounts, cloud sync or cloud backup (devices sync over home Wi-Fi only, section 11), social features, leaderboards, paid tiers, AI services (suggestions and notes run on the device), website blocking on desktop, widgets (except the iOS Live Activity in milestone 6). A **manual JSON export/import** in Me is in scope so data can move between devices by hand.
+
+## 11. Devices and sync
+
+- **Apps:** Android and Windows have everything. The **web app** (GitHub Pages) has tasks, focus timer, Flux and insights, but can't block apps or notify, and keeps its own data in the browser.
+- **Sync over Wi-Fi** (Me → Sync over Wi-Fi). No cloud, no account; both devices on the same network with Prody open.
+  - **Pairing:** one device taps **Show a code** (6 digits, valid 5 minutes, used once, closed after 5 wrong tries); the other picks it under **Nearby** (or types its address) and enters the code. Each pair gets its own random key.
+  - **What syncs:** tasks and steps, schedules, block lists, finished focus sessions, points, emergency uses, block events, evening notes. **Not synced:** per-device settings (name, evening time, Start with Windows, blocking permission). A session still running stays on its device until it ends.
+  - **Conflicts:** the most recent edit of a row wins; a delete wins over an older edit; a step whose task was deleted is dropped.
+  - **When:** right after pairing, on **Sync now**, when Prody opens or comes back to the front, and every 10 minutes while open.
+  - Traffic is encrypted with the pair's key (AES-GCM). Backups never include the sync identity or keys.
+  - Each device keeps its own default block list, so after the first sync there can be two; delete the one you don't want.

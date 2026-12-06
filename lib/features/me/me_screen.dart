@@ -25,6 +25,7 @@ import '../../platform/notifications.dart';
 import '../../platform/startup.dart';
 import '../schedules/schedule_service.dart';
 import '../session/session_controller.dart';
+import '../../sync/sync_controller.dart';
 import '../today/setup_service.dart';
 
 final _blockerStatusProvider = FutureProvider.autoDispose<BlockerStatus>((ref) async {
@@ -237,6 +238,16 @@ class MeScreen extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Column(
             children: [
+              SettingRow(
+                icon: PIcons.steps,
+                label: 'Sync over Wi-Fi',
+                value: switch (ref.watch(syncPeersProvider).value?.length ?? 0) {
+                  0 => 'Off',
+                  1 => '1 device',
+                  final n => '$n devices',
+                },
+                onTap: () => context.push('/sync'),
+              ),
               SettingRow(icon: PIcons.flag, label: 'Export backup', onTap: () => _export(context, ref)),
               SettingRow(icon: PIcons.calendar, label: 'Import backup', onTap: () => _import(context, ref)),
               if (ref.watch(_crashLogProvider).value != null)
@@ -245,7 +256,7 @@ class MeScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Text('Everything stays on this device. No account, no cloud.',
+        Text('Everything stays on your devices. No account, no cloud.',
             style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.sub), textAlign: TextAlign.center),
       ],
     );

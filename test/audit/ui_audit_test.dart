@@ -185,6 +185,7 @@ void main() {
       await shot('e1_evening', '/evening');
       await shot('e2_insights', '/insights');
       await shot('e3_me', '/me');
+      await shot('f1_sync', '/sync');
       await shot('c6_summary', '/session/summary/run1');
       await shot('c7_grew', '/session/grew');
       await shot('c3_running', '/session',

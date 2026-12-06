@@ -14,7 +14,11 @@ class Backup {
     final tables = <String, Object?>{};
     for (final t in db.exportTables) {
       final rows = await db.customSelect('SELECT * FROM "${t.actualTableName}"', readsFrom: {t}).get();
-      tables[t.actualTableName] = [for (final r in rows) r.data];
+      // This device's sync identity and pairing keys never leave it in a backup.
+      tables[t.actualTableName] = [
+        for (final r in rows)
+          if (!_isSyncSetting(t.actualTableName, r.data)) r.data,
+      ];
     }
     return const JsonEncoder.withIndent(' ').convert({
       'format': format,
@@ -41,13 +45,16 @@ class Backup {
       await db.customStatement('PRAGMA defer_foreign_keys = ON');
       // Children first when deleting, parents first when inserting (exportTables is parent-first).
       for (final t in db.exportTables.reversed) {
-        await db.customStatement('DELETE FROM "${t.actualTableName}"');
+        await db.customStatement(t.actualTableName == 'settings'
+            ? "DELETE FROM settings WHERE key NOT LIKE 'sync.%'"
+            : 'DELETE FROM "${t.actualTableName}"');
       }
       for (final t in db.exportTables) {
         final rows = tables[t.actualTableName];
         if (rows is! List) continue;
         final cols = t.$columns.map((c) => c.name).toSet();
         for (final r in rows.whereType<Map<String, Object?>>()) {
+          if (_isSyncSetting(t.actualTableName, r)) continue;
           final entries = r.entries.where((e) => cols.contains(e.key)).toList();
           if (entries.isEmpty) continue;
           final names = entries.map((e) => '"${e.key}"').join(', ');
@@ -61,4 +68,6 @@ class Backup {
     });
     // Unknown tables are ignored on purpose (forward compatibility).
   }
+
+  static bool _isSyncSetting(String table, Map<String, Object?> row) => table == 'settings' && '${row['key']}'.startsWith('sync.');
 }

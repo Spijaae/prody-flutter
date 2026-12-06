@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../sync/sync_store.dart';
+
 part 'db.g.dart';
 
 // Tables follow docs/data-model.md. IDs are text UUIDs. Times are DateTime (drift stores UTC epoch).
@@ -184,6 +186,8 @@ class AppDb extends _$AppDb {
   MigrationStrategy get migration => MigrationStrategy(
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
+          // Change tracking for Wi-Fi sync (idempotent; also stamps rows from before it existed).
+          await SyncStore.install(this);
         },
       );
 
