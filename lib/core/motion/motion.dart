@@ -172,18 +172,18 @@ class FadeBranches extends StatelessWidget {
             ignoring: i != index,
             child: ExcludeSemantics(
               excluding: i != index,
-              child: TickerMode(
-                enabled: i == index,
-                child: AnimatedOpacity(
-                  opacity: i == index ? 1 : 0,
+              // The fade itself must keep ticking while a tab leaves; only the tab's own
+              // content is paused (TickerMode inside the fade, not around it), otherwise the
+              // outgoing tab freezes fully visible over the new one.
+              child: AnimatedOpacity(
+                opacity: i == index ? 1 : 0,
+                duration: d,
+                curve: PEase.inOut,
+                child: AnimatedSlide(
+                  offset: i == index ? Offset.zero : const Offset(0, 0.015),
                   duration: d,
-                  curve: PEase.inOut,
-                  child: AnimatedSlide(
-                    offset: i == index ? Offset.zero : const Offset(0, 0.015),
-                    duration: d,
-                    curve: PEase.out,
-                    child: children[i],
-                  ),
+                  curve: PEase.out,
+                  child: TickerMode(enabled: i == index, child: children[i]),
                 ),
               ),
             ),

@@ -6,7 +6,6 @@ import 'package:prody/data/db.dart';
 import 'package:prody/data/providers.dart';
 import 'package:prody/data/settings_repo.dart';
 import 'package:prody/features/session/session_controller.dart';
-import 'package:prody/platform/app_blocker.dart';
 
 import '../flows/focus_flow_test.dart' show FakeBlocker;
 

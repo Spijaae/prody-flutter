@@ -14,6 +14,8 @@ import '../../core/widgets/planning_scaffold.dart';
 import '../../data/providers.dart';
 import '../session/session_controller.dart';
 import 'start_focus.dart';
+import '../../core/rules/session_machine.dart';
+import '../session/ongoing_text.dart';
 
 /// C1 Focus tab + C2 setup sheet.
 class FocusScreen extends ConsumerStatefulWidget {
@@ -78,41 +80,33 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
         ],
       ),
       children: [
-        if (active != null) ...[
-          AlertCard(
-            icon: PIcons.timer,
-            title: 'Focus in progress',
-            subtitle: active.title,
-            action: 'Open',
-            onAction: () => context.go('/session'),
-            color: PColors.pBlue,
-            accent: PColors.navy,
-          ),
-          const SizedBox(height: 20),
-        ],
-        Semantics(header: true, child: Text('How long?', style: PText.title2.copyWith(color: PColors.ink))),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            for (final m in _presets) ...[
-              Expanded(child: ChoicePill(label: '$m min', selected: minutes == m, onTap: () => setState(() => _minutes = m))),
-              const SizedBox(width: 8),
-            ],
-            Expanded(
-              child: ChoicePill(
-                label: custom ? Fmt.durShort(minutes) : 'Custom',
-                selected: custom,
-                onTap: () async {
-                  final v = await showPSheet<int>(context, (_) => FocusSetupSheet(initial: minutes));
-                  if (v != null) setState(() => _minutes = v);
-                },
+        // One session at a time: while one runs, this tab shows it instead of a setup
+        // you can't use (and the floating island is hidden here to avoid saying it twice).
+        if (active != null)
+          _ActiveFocusCard(s: active)
+        else ...[
+          Semantics(header: true, child: Text('How long?', style: PText.title2.copyWith(color: PColors.ink))),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              for (final m in _presets) ...[
+                Expanded(child: ChoicePill(label: '$m min', selected: minutes == m, onTap: () => setState(() => _minutes = m))),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: ChoicePill(
+                  label: custom ? Fmt.durShort(minutes) : 'Custom',
+                  selected: custom,
+                  onTap: () async {
+                    final v = await showPSheet<int>(context, (_) => FocusSetupSheet(initial: minutes));
+                    if (v != null) setState(() => _minutes = v);
+                  },
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        // Outcome preview: when it ends and what gets blocked, before committing.
-        if (active == null)
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Outcome preview: when it ends and what gets blocked, before committing.
           Row(
             children: [
               const PIcon(PIcons.clock, size: 16, color: PColors.sub),
@@ -133,12 +127,13 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
               ],
             ],
           ),
-        const SizedBox(height: 16),
-        PrimaryButton(
-          label: active != null ? 'Back to focus' : 'Start focus',
-          icon: const PlayGlyph(size: 38, color: PColors.onNight),
-          onPressed: () => active != null ? context.go('/session') : startFocus(context, ref, title: 'Focus', minutes: minutes),
-        ),
+          const SizedBox(height: 16),
+          PrimaryButton(
+            label: 'Start focus',
+            icon: const PlayGlyph(size: 38, color: PColors.onNight),
+            onPressed: () => startFocus(context, ref, title: 'Focus', minutes: minutes),
+          ),
+        ],
         const SizedBox(height: 28),
         SectionHeader(
           'Scheduled',
@@ -184,6 +179,43 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
   }
 }
 
+class _ActiveFocusCard extends ConsumerWidget {
+  const _ActiveFocusCard({required this.s});
+  final SessionState s;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(clockProvider); // live minutes
+    final now = DateTime.now();
+    final text = ongoingText(s, now);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      decoration: BoxDecoration(color: PColors.pBlue, borderRadius: BorderRadius.circular(PRadius.r24)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            SessionController.isResting(s.phase) ? 'Resting' : 'Focusing now',
+            style: PText.micro.copyWith(fontWeight: FontWeight.w700, color: PColors.navy.withValues(alpha: 0.8)),
+          ),
+          const SizedBox(height: 4),
+          Text(s.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: PText.title2.copyWith(fontSize: 22, color: PColors.ink)),
+          const SizedBox(height: 4),
+          Text(text.line, style: PText.caption.copyWith(color: PColors.body)),
+          const SizedBox(height: 16),
+          PrimaryButton(label: 'Back to focus', onPressed: () => context.go('/session')),
+          const SizedBox(height: 8),
+          Text(
+            'You can pick a new length when this session ends.',
+            textAlign: TextAlign.center,
+            style: PText.micro.copyWith(fontWeight: FontWeight.w400, color: PColors.sub),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// C2: big numeral with − / + and presets. Pops the chosen minutes.
 class FocusSetupSheet extends StatefulWidget {
   const FocusSetupSheet({super.key, required this.initial});
@@ -214,7 +246,8 @@ class _FocusSetupSheetState extends State<FocusSetupSheet> {
                     tooltip: 'Five minutes less',
                     onPressed: _m > 5 ? () => _step(-5) : null,
                     size: 52,
-                    child: Text('−', style: PText.title2.copyWith(color: PColors.navy))),
+                    background: PColors.pBlue,
+                    child: Text('−', style: PText.title2.copyWith(color: _m > 5 ? PColors.navy : PColors.sub))),
                 const SizedBox(width: 20),
                 SizedBox(
                   width: 150,
@@ -230,7 +263,8 @@ class _FocusSetupSheetState extends State<FocusSetupSheet> {
                     tooltip: 'Five minutes more',
                     onPressed: _m < 180 ? () => _step(5) : null,
                     size: 52,
-                    child: Text('+', style: PText.title2.copyWith(color: PColors.navy))),
+                    background: PColors.pBlue,
+                    child: Text('+', style: PText.title2.copyWith(color: _m < 180 ? PColors.navy : PColors.sub))),
               ],
             ),
             const SizedBox(height: 20),

@@ -136,6 +136,7 @@ class _BodyState extends ConsumerState<_Body> {
   Future<void> _pickFocus() async {
     final v = await showModalBottomSheet<int>(
       context: context,
+      useRootNavigator: true,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

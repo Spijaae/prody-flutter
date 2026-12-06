@@ -211,8 +211,11 @@ class ThinProgress extends StatelessWidget {
 }
 
 /// Shows a bottom sheet with Prody styling, max phone width.
+/// Opens on the root navigator so the sheet covers the nav pill and session island
+/// instead of sliding in underneath them.
 Future<T?> showPSheet<T>(BuildContext context, WidgetBuilder builder, {bool night = false}) => showModalBottomSheet<T>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       constraints: const BoxConstraints(maxWidth: PSpace.phoneMaxWidth),

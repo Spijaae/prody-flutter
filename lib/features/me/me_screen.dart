@@ -86,11 +86,15 @@ class MeScreen extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  InlineStat(value: Fmt.total(flux.totalMin), label: 'focused in total'),
-                  InlineStat(value: '$points', label: 'points', color: PColors.navy),
-                  InlineStat(
-                    value: flux.next == null ? '—' : (flux.minutesToNext == null ? '1 session' : Fmt.total(flux.minutesToNext!)),
-                    label: flux.next == null ? 'fully grown' : 'to ${flux.next!.label}',
+                  Flexible(child: InlineStat(value: Fmt.total(flux.totalMin), label: 'focused in total')),
+                  const SizedBox(width: 8),
+                  Flexible(child: InlineStat(value: '$points', label: 'points', color: PColors.navy)),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: InlineStat(
+                      value: flux.next == null ? '—' : (flux.minutesToNext == null ? '1 session' : Fmt.total(flux.minutesToNext!)),
+                      label: flux.next == null ? 'fully grown' : 'to ${flux.next!.label}',
+                    ),
                   ),
                 ],
               ),
@@ -170,6 +174,7 @@ class MeScreen extends ConsumerWidget {
                   }
                   final id = await showModalBottomSheet<String>(
                     context: context,
+                    useRootNavigator: true,
                     builder: (ctx) => SafeArea(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         for (final l in lists)
@@ -327,6 +332,7 @@ class MeScreen extends ConsumerWidget {
   Future<int?> _pick(BuildContext context, String title, List<int> values, String Function(int) label, int current) =>
       showModalBottomSheet<int>(
         context: context,
+        useRootNavigator: true,
         builder: (ctx) => SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,

@@ -192,6 +192,7 @@ void main() {
               .read(sessionProvider.notifier)
               .start(title: 'Design System audit for the new onboarding flow', minutes: 45, taskId: taskId));
       await shot('b1_today_island', '/today');
+      await shot('c1_focus_active', '/focus');
       await shot('c4_break', '/session', before: () => c.read(sessionProvider.notifier).startBreak(5));
       await shot('c3_paused', '/session', before: () async {
         await c.read(sessionProvider.notifier).endBreak();

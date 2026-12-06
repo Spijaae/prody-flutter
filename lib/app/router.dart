@@ -107,7 +107,8 @@ class _Shell extends ConsumerWidget {
                     duration: PMotionX.reduced(context) ? Duration.zero : PMotion.sheet,
                     curve: PEase.outStrong,
                     alignment: Alignment.bottomCenter,
-                    child: const SessionMiniBar(),
+                    // Hidden on the Focus tab, which shows the running session itself.
+                    child: shell.currentIndex == 2 ? const SizedBox(width: double.infinity) : const SessionMiniBar(),
                   ),
                   NavPill(
                     index: shell.currentIndex,

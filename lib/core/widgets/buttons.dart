@@ -319,6 +319,7 @@ class RoundIconButton extends StatelessWidget {
     required this.onPressed,
     this.night = false,
     this.size = 40,
+    this.background,
   });
 
   final Widget child;
@@ -326,6 +327,9 @@ class RoundIconButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool night;
   final double size;
+
+  /// Disc colour; defaults to frosted white (for sky headers). Use pBlue on white sheets.
+  final Color? background;
 
   @override
   Widget build(BuildContext context) => Tooltip(
@@ -344,7 +348,7 @@ class RoundIconButton extends StatelessWidget {
                   width: size,
                   height: size,
                   decoration: BoxDecoration(
-                    color: night ? Colors.white.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.85),
+                    color: background ?? (night ? Colors.white.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.85)),
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,

@@ -239,6 +239,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                       }
                       final v = await showModalBottomSheet<String>(
                         context: context,
+                        useRootNavigator: true,
                         builder: (ctx) => SafeArea(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -294,6 +295,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   Future<int?> _pick(BuildContext context, String title, List<int> values, String Function(int) label, int current) =>
       showModalBottomSheet<int>(
         context: context,
+        useRootNavigator: true,
         builder: (ctx) => SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,

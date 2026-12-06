@@ -38,7 +38,14 @@ class NavPill extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                for (var i = 0; i < navTabs.length; i++) _Tab(tab: navTabs[i], selected: i == index, onTap: () => onSelect(i)),
+                // Only the selected tab is flexible: the others keep their icon size and it takes
+                // the rest, so while one label folds and the next unfolds the new label clips
+                // for a frame instead of overflowing the pill.
+                for (var i = 0; i < navTabs.length; i++)
+                  if (i == index)
+                    Flexible(child: _Tab(tab: navTabs[i], selected: true, onTap: () => onSelect(i)))
+                  else
+                    _Tab(tab: navTabs[i], selected: false, onTap: () => onSelect(i)),
               ],
             ),
           ),
@@ -73,7 +80,15 @@ class _Tab extends StatelessWidget {
             PIcon(tab.icon, bold: selected, color: selected ? PColors.onNight : PColors.ink),
             if (selected) ...[
               const SizedBox(width: 8),
-              Text(tab.label, style: PText.bodyStrong.copyWith(fontSize: 15, fontWeight: FontWeight.w700, color: PColors.onNight)),
+              Flexible(
+                child: Text(
+                  tab.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
+                  style: PText.bodyStrong.copyWith(fontSize: 15, fontWeight: FontWeight.w700, color: PColors.onNight),
+                ),
+              ),
             ],
           ],
         ),
