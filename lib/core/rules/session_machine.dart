@@ -31,6 +31,7 @@ class SessionState {
     this.overtimeTargetSec = 0,
     this.endedAt,
     this.endReason,
+    this.pauseCount = 0,
   });
 
   final String runId;
@@ -61,6 +62,9 @@ class SessionState {
   final int overtimeTargetSec;
   final DateTime? endedAt;
   final EndReason? endReason;
+
+  /// Pauses taken so far in this session; each one makes the next harder (PauseRules).
+  final int pauseCount;
 
   static const keepGoingStepSec = 15 * 60;
   static const overtimeCapSec = PointsRules.overtimeCapMin * 60;
@@ -117,6 +121,7 @@ class SessionState {
     DateTime? endedAt,
     EndReason? endReason,
     int? plannedSec,
+    int? pauseCount,
   }) =>
       SessionState(
         runId: runId,
@@ -139,6 +144,7 @@ class SessionState {
         overtimeTargetSec: overtimeTargetSec ?? this.overtimeTargetSec,
         endedAt: endedAt ?? this.endedAt,
         endReason: endReason ?? this.endReason,
+        pauseCount: pauseCount ?? this.pauseCount,
       );
 
   Map<String, Object?> toJson() => {
@@ -160,6 +166,7 @@ class SessionState {
         'pausedAt': pausedAt?.toIso8601String(),
         'emergencyUntil': emergencyUntil?.toIso8601String(),
         'overtimeTargetSec': overtimeTargetSec,
+        'pauseCount': pauseCount,
       };
 
   String encode() => jsonEncode(toJson());
@@ -186,6 +193,7 @@ class SessionState {
       pausedAt: d('pausedAt'),
       emergencyUntil: d('emergencyUntil'),
       overtimeTargetSec: m['overtimeTargetSec']! as int,
+      pauseCount: (m['pauseCount'] as int?) ?? 0,
     );
   }
 }
@@ -251,7 +259,7 @@ abstract final class SessionMachine {
 
   static SessionState pause(SessionState s, DateTime now) {
     if (s.phase != SessionPhase.running) return s;
-    return _closeSegment(s, now).copyWith(phase: SessionPhase.paused, pausedAt: now);
+    return _closeSegment(s, now).copyWith(phase: SessionPhase.paused, pausedAt: now, pauseCount: s.pauseCount + 1);
   }
 
   static SessionState resume(SessionState s, DateTime now) {

@@ -191,6 +191,17 @@ void main() {
           before: () => c
               .read(sessionProvider.notifier)
               .start(title: 'Design System audit for the new onboarding flow', minutes: 45, taskId: taskId));
+      // C3 pause check: hold the pause button for the full 3 s, pick a reason, shoot the sheet.
+      final g = await t.startGesture(t.getCenter(find.byTooltip('Press and hold to pause')));
+      for (var i = 0; i < 34; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      await g.up();
+      await _settle(t);
+      await t.tap(find.text("I'm tired"));
+      await shot('c3_pause_sheet', '/session');
+      await t.tap(find.text('Keep focusing'));
+      await _settle(t);
       await shot('b1_today_island', '/today');
       await shot('c1_focus_active', '/focus');
       await shot('c4_break', '/session', before: () => c.read(sessionProvider.notifier).startBreak(5));

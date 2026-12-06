@@ -16,7 +16,7 @@ OngoingText ongoingText(
       ? 'Apps blocked'
       : '${s.blockListName ?? 'Block list'} · $blockedCount ${blockedCount == 1 ? 'app' : 'apps'} blocked';
   return switch (s.phase) {
-    SessionPhase.paused => (line: 'Paused · $leftMin min left · apps unblocked', sub: stepLine ?? 'Resume when you are ready'),
+    SessionPhase.paused => (line: 'Paused · $leftMin min left · apps unblocked', sub: stepLine ?? 'Flux is waiting. Resume to block apps again'),
     SessionPhase.onBreak => (
         line: 'Break · back at ${Fmt.hm(now.add(Duration(seconds: s.breakRemainingSec(now))))} · apps unblocked',
         sub: stepLine ?? '${Fmt.duration(s.focusedSec(now) ~/ 60)} focused so far',

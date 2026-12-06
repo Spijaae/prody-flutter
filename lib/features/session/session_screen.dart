@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
 import '../../core/rules/emergency.dart';
+import '../../core/rules/pause_rules.dart';
 import '../../core/rules/session_machine.dart';
 import '../../core/theme/phase.dart';
 import '../../core/theme/tokens.dart';
@@ -17,6 +18,7 @@ import '../../core/widgets/p_icon.dart';
 import '../../core/widgets/sky.dart';
 import '../../data/providers.dart';
 import '../../platform/app_blocker.dart';
+import 'pause_sheet.dart';
 import 'session_controller.dart';
 import '../../core/motion/motion.dart';
 
@@ -268,7 +270,10 @@ class _RunningView extends ConsumerWidget {
           child: Text(big, style: PText.timer.copyWith(color: PColors.onNight)),
         ),
         const SizedBox(height: 4),
-        Text(paused ? 'Paused · apps unblocked until you resume' : sub,
+        Text(
+            paused && s.pausedAt != null
+                ? 'Paused for ${Fmt.clock(now.difference(s.pausedAt!).inSeconds)} · Flux is waiting'
+                : sub,
             style: PText.body.copyWith(color: PColors.onNightSub), textAlign: TextAlign.center),
         const SizedBox(height: 18),
         _BlockedChip(s: s, now: now),
@@ -281,7 +286,11 @@ class _RunningView extends ConsumerWidget {
         else
           Padding(
             padding: const EdgeInsets.only(bottom: 28),
-            child: _HoldToPause(onPaused: c.pause, enabled: s.phase == SessionPhase.running),
+            child: _HoldToPause(
+              hold: PauseRules.hold(s.pauseCount),
+              enabled: s.phase == SessionPhase.running,
+              onHeld: () => showPauseSheet(context, ref, blockedCount: ref.read(_blockInfoProvider).value?.count ?? 0),
+            ),
           ),
       ],
     );
@@ -350,25 +359,44 @@ class _BlockedChip extends ConsumerWidget {
   }
 }
 
-/// 72 px circle: press and hold ~1 s to pause (PRD 3.2).
+/// 72 px circle: press and hold to ask for a pause (PRD 3.2). The hold is long (3 s, longer
+/// after each pause) and only opens the "Leave Flux now?" sheet; it never pauses by itself.
 class _HoldToPause extends StatefulWidget {
-  const _HoldToPause({required this.onPaused, required this.enabled});
-  final Future<void> Function() onPaused;
+  const _HoldToPause({required this.onHeld, required this.enabled, required this.hold});
+  final Future<void> Function() onHeld;
   final bool enabled;
+  final Duration hold;
 
   @override
   State<_HoldToPause> createState() => _HoldToPauseState();
 }
 
 class _HoldToPauseState extends State<_HoldToPause> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))
+  late final AnimationController _c = AnimationController(vsync: this, duration: widget.hold)
+    ..addListener(_tick)
     ..addStatusListener((st) {
       if (st == AnimationStatus.completed) {
-        HapticFeedback.mediumImpact();
-        widget.onPaused();
+        HapticFeedback.heavyImpact();
         _c.reset();
+        widget.onHeld();
       }
     });
+  String _caption = PauseRules.holdCaption(0);
+
+  // A small tick each time the caption changes, so the hold feels heavier as it goes.
+  void _tick() {
+    final next = PauseRules.holdCaption(_c.value);
+    if (next != _caption) {
+      if (_c.status == AnimationStatus.forward) HapticFeedback.selectionClick();
+      setState(() => _caption = next);
+    }
+  }
+
+  @override
+  void didUpdateWidget(_HoldToPause old) {
+    super.didUpdateWidget(old);
+    if (old.hold != widget.hold) _c.duration = widget.hold;
+  }
 
   @override
   void dispose() {
@@ -381,7 +409,8 @@ class _HoldToPauseState extends State<_HoldToPause> with SingleTickerProviderSta
   }
 
   void _up() {
-    if (_c.status != AnimationStatus.completed) _c.reverse();
+    // Letting go drains the ring quickly, so a second try starts over.
+    if (_c.status != AnimationStatus.completed) _c.animateBack(0, duration: const Duration(milliseconds: 250));
   }
 
   @override
@@ -390,7 +419,7 @@ class _HoldToPauseState extends State<_HoldToPause> with SingleTickerProviderSta
           Semantics(
             button: true,
             label: 'Hold to pause',
-            onLongPress: widget.enabled ? widget.onPaused : null,
+            onLongPress: widget.enabled ? widget.onHeld : null,
             excludeSemantics: true,
             child: Tooltip(
               message: 'Press and hold to pause',
@@ -431,7 +460,7 @@ class _HoldToPauseState extends State<_HoldToPause> with SingleTickerProviderSta
             ),
           ),
           const SizedBox(height: 8),
-          Text('Hold to pause', style: PText.caption.copyWith(color: PColors.onNightSub)),
+          Text(_caption, style: PText.caption.copyWith(color: PColors.onNightSub)),
         ],
       );
 }

@@ -6,7 +6,7 @@ import '../theme/tokens.dart';
 
 /// Flux art variants (Figma 3513:1435 moods, 3513:1485 growth).
 /// Never recolour, outline or stretch: always 4:3.
-enum FluxMood { idle, talking, focused, happy, celebrating, comforting, sleepy, onBreak }
+enum FluxMood { idle, talking, focused, happy, celebrating, comforting, sleepy, onBreak, sad }
 
 extension FluxMoodX on FluxMood {
   String get asset => switch (this) {

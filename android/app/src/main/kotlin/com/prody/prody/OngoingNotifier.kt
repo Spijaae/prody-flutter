@@ -69,7 +69,7 @@ object OngoingNotifier {
         // [line] / [sub] come from Dart (minutes left, end time, step, what's blocked);
         // these are fallbacks for older app builds.
         val text = line ?: when (status) {
-            "paused" -> "Paused · apps unblocked until you resume"
+            "paused" -> "Paused · Flux is waiting · apps unblocked"
             "break" -> "On a break · apps unblocked"
             "overtime" -> "Overtime · apps blocked"
             else -> "Focusing · apps blocked"
@@ -91,7 +91,8 @@ object OngoingNotifier {
         // Island buttons: one or two, matching what the session can do right now.
         when (status) {
             "focus" -> {
-                b.addAction(action(c, IslandActionReceiver.PAUSE, "Pause", 1))
+                // No Pause here on purpose: pausing takes a long hold and a "Leave Flux now?"
+                // check in the app (PRD 3.2). A one-tap Pause would skip both.
                 b.addAction(action(c, IslandActionReceiver.BREAK5, "Break 5 min", 2))
             }
             // Overtime: no pause/break in the session rules; wrap up happens in the app.

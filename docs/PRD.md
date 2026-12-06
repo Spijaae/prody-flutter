@@ -34,7 +34,14 @@ Personal build, MVP. Audience: the owner, an adult who plans in the morning and 
 
 ### 3.2 Running (C3)
 - Shows task name, current step, a progress ring, the time left, the end time and a "Blocked" chip with the block-list name.
-- Pause requires **press and hold** (≈1 s). A paused session **unblocks apps** until the user resumes (if Prody is closed while paused, blocking returns after 3 hours at the latest).
+- Pausing is **deliberately hard**, because an open-ended pause is the easiest way out of a session:
+  1. **Press and hold** the pause button: **3 s** for the first pause in a session, **+2 s** for each earlier pause, at most 9 s. The caption changes as the ring fills ("Keep holding…", "Flux is still focusing", "Really leave now?"). Letting go drains the ring.
+  2. The hold opens **"Leave Flux now?"** (sad Flux). It says what pausing costs ("You're 18 min in, 40% of the way. Pausing unblocks 13 apps until you come back.", plus "This would be your 2nd pause" when it applies) and asks **why**: Something urgent / Water or bathroom / I'm tired / Got distracted.
+  3. **Keep focusing** is the primary button. **Pause anyway** stays locked until a reason is picked and a wait runs out: **10 s**, +5 s per earlier pause, at most 30 s.
+  4. "Water or bathroom" and "I'm tired" offer **Take a 5 min break instead** (apps come back on their own). "Got distracted" says the pull usually passes.
+  - The island has **no Pause button** (a one-tap pause would skip all of this); it keeps "Break 5 min", and "Resume" while paused.
+  - No points are taken and Flux never shrinks; the cost is friction and honesty, not a penalty. The pause count is kept with the session.
+- A paused session **unblocks apps** until the user resumes and shows how long it has been paused ("Paused 3:12 · Flux is waiting"). If Prody is closed while paused, blocking returns after 3 hours at the latest.
 - **Breaks** (C4): the user picks the length (default 5 min). Apps are **unblocked during a break** and blocked again when it ends, even if Prody is closed. "End break early" returns to focus.
 
 ### 3.3 Ending
