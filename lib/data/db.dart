@@ -169,7 +169,13 @@ class Settings extends Table {
   Settings,
 ])
 class AppDb extends _$AppDb {
-  AppDb([QueryExecutor? e]) : super(e ?? driftDatabase(name: 'prody'));
+  AppDb([QueryExecutor? e])
+      : super(e ??
+            driftDatabase(
+              name: 'prody',
+              // Web: SQLite runs from web/sqlite3.wasm in drift's worker, stored in the browser.
+              web: DriftWebOptions(sqlite3Wasm: Uri.parse('sqlite3.wasm'), driftWorker: Uri.parse('drift_worker.js')),
+            ));
 
   @override
   int get schemaVersion => 1;

@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../data/db.dart';
 import 'categories.dart';
-import 'windows_blocker.dart';
+import 'windows_blocker_web.dart' if (dart.library.ffi) 'windows_blocker.dart';
 
 /// [stopped]: switched on in Settings, but Android isn't running the blocker (after a crash, or
 /// the phone's battery manager stopped it). Turning it off and on again fixes it.
@@ -40,7 +40,7 @@ class BlockPlan {
 
   static BlockPlan fromTargets(List<BlockTargetRow> targets,
       {required String sessionName, required DateTime endsAt, String? note, DateTime? startedAt}) {
-    final platform = Platform.isAndroid ? 'android' : (Platform.isWindows ? 'windows' : 'other');
+    final platform = kIsWeb ? 'other' : (Platform.isAndroid ? 'android' : (Platform.isWindows ? 'windows' : 'other'));
     return BlockPlan(
       sessionName: sessionName,
       note: note,

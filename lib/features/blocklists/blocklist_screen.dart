@@ -20,7 +20,7 @@ final _targetsProvider = StreamProvider.autoDispose.family<List<BlockTargetRow>,
   (ref, id) => ref.watch(blockListsRepoProvider).watchTargets(id),
 );
 
-String get _platformKey => defaultTargetPlatform == TargetPlatform.windows ? 'windows' : 'android';
+String get _platformKey => !kIsWeb && defaultTargetPlatform == TargetPlatform.windows ? 'windows' : 'android';
 
 /// D6: categories with toggles, plus individual apps picked from the device.
 class BlockListScreen extends ConsumerWidget {
@@ -133,7 +133,7 @@ class BlockListScreen extends ConsumerWidget {
             await changed();
           },
         ),
-        if (defaultTargetPlatform == TargetPlatform.windows) ...[
+        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) ...[
           const SizedBox(height: 8),
           PTextButton(
             label: 'Choose a program (.exe)…',

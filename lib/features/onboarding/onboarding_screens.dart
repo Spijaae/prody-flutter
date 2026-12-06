@@ -336,15 +336,18 @@ class _BlockingStep extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final android = defaultTargetPlatform == TargetPlatform.android;
-    final windows = defaultTargetPlatform == TargetPlatform.windows;
+    // In a browser, defaultTargetPlatform is the host OS, but nothing can be blocked there.
+    final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final windows = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
     final body = android
         ? 'Prody uses Android Accessibility to see which app is open during a focus session, and covers apps on your block list. '
             'It reads nothing else, and nothing leaves your phone.'
         : windows
             ? 'During a focus session Prody checks which program is in front and minimises the ones on your block list. '
                 'Nothing leaves your PC. No extra permission is needed.'
-            : 'App blocking is not available on this device yet. The focus timer still works.';
+            : kIsWeb
+                ? 'A browser cannot block apps. The focus timer, tasks and Flux all work here; use the Windows or Android app for blocking.'
+                : 'App blocking is not available on this device yet. The focus timer still works.';
     return _OnboardingFrame(
       step: 'blocking',
       bubble: "I'll keep distractions away while you focus.",
