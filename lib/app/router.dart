@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/motion/motion.dart';
 import '../core/theme/tokens.dart';
 import '../core/widgets/misc.dart';
 import '../core/widgets/nav_pill.dart';
@@ -29,8 +30,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: rootNavKey,
     initialLocation: initial.onboardingDone ? '/today' : '/welcome',
     routes: [
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (context, state, shell) => _Shell(shell: shell),
+        navigatorContainerBuilder: (context, shell, children) => FadeBranches(index: shell.currentIndex, children: children),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/today', builder: (_, __) => const TodayScreen())]),
           StatefulShellBranch(routes: [
@@ -44,17 +46,28 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: '/me', builder: (_, __) => const MeScreen())]),
         ],
       ),
-      GoRoute(path: '/tasks/:id', builder: (_, s) => TaskDetailScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/session', builder: (_, s) => SessionScreen(openExit: s.uri.queryParameters['exit'] == '1')),
-      GoRoute(path: '/session/summary/:id', builder: (_, s) => SummaryScreen(runId: s.pathParameters['id']!)),
-      GoRoute(path: '/session/grew', builder: (_, __) => const FluxGrewScreen()),
-      GoRoute(path: '/shield', builder: (_, s) => ShieldScreen(app: s.uri.queryParameters['app'], category: s.uri.queryParameters['cat'])),
-      GoRoute(path: '/schedules/new', builder: (_, __) => const ScheduleScreen()),
-      GoRoute(path: '/schedules/:id', builder: (_, s) => ScheduleScreen(id: s.pathParameters['id'])),
-      GoRoute(path: '/blocklists/:id', builder: (_, s) => BlockListScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/evening', builder: (_, __) => const EveningScreen()),
-      GoRoute(path: '/welcome', builder: (_, __) => const WelcomeScreen()),
-      GoRoute(path: '/onboarding/:step', builder: (_, s) => OnboardingScreen(step: s.pathParameters['step']!)),
+      GoRoute(path: '/tasks/:id', pageBuilder: (_, s) => pPage(s, TaskDetailScreen(id: s.pathParameters['id']!), motion: PageMotion.slide)),
+      GoRoute(
+          path: '/session',
+          pageBuilder: (_, s) => pPage(s, SessionScreen(openExit: s.uri.queryParameters['exit'] == '1'), motion: PageMotion.zoom)),
+      GoRoute(
+          path: '/session/summary/:id',
+          pageBuilder: (_, s) => pPage(s, SummaryScreen(runId: s.pathParameters['id']!), motion: PageMotion.zoom)),
+      GoRoute(path: '/session/grew', pageBuilder: (_, s) => pPage(s, const FluxGrewScreen(), motion: PageMotion.zoom)),
+      GoRoute(
+          path: '/shield',
+          pageBuilder: (_, s) =>
+              pPage(s, ShieldScreen(app: s.uri.queryParameters['app'], category: s.uri.queryParameters['cat']), motion: PageMotion.zoom)),
+      GoRoute(path: '/schedules/new', pageBuilder: (_, s) => pPage(s, const ScheduleScreen(), motion: PageMotion.slide)),
+      GoRoute(
+          path: '/schedules/:id', pageBuilder: (_, s) => pPage(s, ScheduleScreen(id: s.pathParameters['id']), motion: PageMotion.slide)),
+      GoRoute(
+          path: '/blocklists/:id', pageBuilder: (_, s) => pPage(s, BlockListScreen(id: s.pathParameters['id']!), motion: PageMotion.slide)),
+      GoRoute(path: '/evening', pageBuilder: (_, s) => pPage(s, const EveningScreen(), motion: PageMotion.zoom)),
+      GoRoute(path: '/welcome', pageBuilder: (_, s) => pPage(s, const WelcomeScreen(), motion: PageMotion.zoom)),
+      GoRoute(
+          path: '/onboarding/:step',
+          pageBuilder: (_, s) => pPage(s, OnboardingScreen(step: s.pathParameters['step']!), motion: PageMotion.step)),
     ],
   );
 });
@@ -89,7 +102,13 @@ class _Shell extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SessionMiniBar(),
+                  // Island slides up out of the nav and back down when the session ends.
+                  AnimatedSize(
+                    duration: PMotionX.reduced(context) ? Duration.zero : PMotion.sheet,
+                    curve: PEase.outStrong,
+                    alignment: Alignment.bottomCenter,
+                    child: const SessionMiniBar(),
+                  ),
                   NavPill(
                     index: shell.currentIndex,
                     onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),

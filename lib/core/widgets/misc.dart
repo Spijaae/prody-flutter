@@ -6,6 +6,7 @@ import '../rules/emergency.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
 import 'p_icon.dart';
+import '../motion/motion.dart';
 
 /// Keeps content in a phone-width column on wide windows (Windows desktop).
 class PhoneColumn extends StatelessWidget {
@@ -197,9 +198,15 @@ class ThinProgress extends StatelessWidget {
   final double height;
 
   @override
+  // Fills from 0 on first show and glides to new values (expo.out).
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(height),
-        child: LinearProgressIndicator(value: value.clamp(0, 1), minHeight: height, color: color, backgroundColor: track),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
+          duration: PMotionX.reduced(context) ? Duration.zero : const Duration(milliseconds: 900),
+          curve: PEase.expoOut,
+          builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: height, color: color, backgroundColor: track),
+        ),
       );
 }
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
 import 'p_icon.dart';
+import '../motion/motion.dart';
 
 /// Blue "Up next" session card (Figma 3536:3144).
 class SessionCard extends StatelessWidget {
@@ -138,7 +139,15 @@ class DoneCircle extends StatelessWidget {
                   color: done ? PColors.green : Colors.transparent,
                   border: Border.all(color: done ? PColors.green : color, width: 2),
                 ),
-                child: done ? Center(child: PIcon(PIcons.check, size: size * 0.66, color: PColors.onNight)) : null,
+                // Check pops in (back.out) when ticked.
+                child: AnimatedSwitcher(
+                  duration: PMotionX.reduced(context) ? Duration.zero : const Duration(milliseconds: 260),
+                  switchInCurve: PEase.backOut,
+                  transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                  child: done
+                      ? Center(key: const ValueKey(true), child: PIcon(PIcons.check, size: size * 0.66, color: PColors.onNight))
+                      : const SizedBox.shrink(key: ValueKey(false)),
+                ),
               ),
             ),
           ),

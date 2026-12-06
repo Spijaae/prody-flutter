@@ -18,6 +18,7 @@ import '../focus/start_focus.dart';
 import '../session/session_controller.dart';
 import '../../core/rules/flux.dart';
 import '../today/setup_service.dart';
+import '../../core/motion/motion.dart';
 
 /// Onboarding order (PRD §8). A1 is /welcome; the rest are /onboarding/<step>.
 const _steps = ['name', 'reasons', 'flux', 'blocking', 'notifications', 'first-focus'];
@@ -65,17 +66,18 @@ class _OnboardingFrame extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             SizedBox(height: step == null ? 24 : 8),
-                            Center(child: flux),
+                            // Timeline: Flux pops, the bubble follows, then the step's content.
+                            Reveal(scale: 0.85, dy: 0, child: Center(child: flux)),
                             const SizedBox(height: 12),
-                            FluxBubble(bubble),
+                            Reveal(delay: const Duration(milliseconds: 140), child: FluxBubble(bubble)),
                             const SizedBox(height: 24),
-                            child,
+                            Reveal(delay: const Duration(milliseconds: 240), child: child),
                           ],
                         ),
                       ),
                     ),
-                    primary,
-                    if (secondary != null) Center(child: secondary!),
+                    Reveal(delay: const Duration(milliseconds: 320), child: primary),
+                    if (secondary != null) Reveal(delay: const Duration(milliseconds: 360), child: Center(child: secondary!)),
                   ],
                 ),
               ),
@@ -309,7 +311,9 @@ class _StepHeader extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (var i = 0; i < _steps.length; i++)
-                    Container(
+                    AnimatedContainer(
+                      duration: PMotion.sheet,
+                      curve: PEase.out,
                       width: i == index ? 40 : 22,
                       height: 6,
                       margin: const EdgeInsets.symmetric(horizontal: 3),

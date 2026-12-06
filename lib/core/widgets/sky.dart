@@ -129,8 +129,7 @@ class SkyBackground extends StatefulWidget {
 }
 
 class _SkyBackgroundState extends State<SkyBackground> with SingleTickerProviderStateMixin {
-  late final AnimationController _drift =
-      AnimationController(vsync: this, duration: const Duration(seconds: 60));
+  late final AnimationController _drift = AnimationController(vsync: this, duration: const Duration(seconds: 60));
 
   @override
   void didChangeDependencies() {
@@ -157,7 +156,15 @@ class _SkyBackgroundState extends State<SkyBackground> with SingleTickerProvider
       decoration: BoxDecoration(gradient: widget.phase.gradient),
       child: Stack(
         children: [
-          if (night && widget.stars) const Positioned.fill(child: Stars()),
+          // Stars fade in/out with the sky instead of popping.
+          if (widget.stars)
+            Positioned.fill(
+              child: AnimatedOpacity(
+                opacity: night ? 1 : 0,
+                duration: PMotion.phase,
+                child: const Stars(),
+              ),
+            ),
           if (widget.clouds)
             AnimatedBuilder(
               animation: _drift,
@@ -207,8 +214,7 @@ class SkyHeader extends StatelessWidget {
               ),
             ),
             if (night) const Positioned.fill(child: Stars(count: 10, heightFraction: 0.6)),
-            if (leftCloud)
-              Positioned(left: -46, top: 30, child: Cloud(width: 200, opacity: night ? 0.25 : 1)),
+            if (leftCloud) Positioned(left: -46, top: 30, child: Cloud(width: 200, opacity: night ? 0.25 : 1)),
             Positioned(right: -42, top: 0, child: Cloud(width: 170, flip: true, opacity: night ? 0.25 : 1)),
             if (showSun)
               Positioned(

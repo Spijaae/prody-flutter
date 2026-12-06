@@ -16,6 +16,7 @@ import '../../core/widgets/sky.dart';
 import '../../data/db.dart';
 import '../../data/providers.dart';
 import '../../data/repos.dart';
+import '../../core/motion/motion.dart';
 
 final _runProvider = FutureProvider.autoDispose.family<SessionRunRow?, String>((ref, id) => ref.read(sessionsRepoProvider).getRun(id));
 final _blocksProvider = FutureProvider.autoDispose.family<int, String>((ref, id) => ref.read(sessionsRepoProvider).blocksForRun(id));
@@ -73,7 +74,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                 final early = r.endReason == 'emergencyEnd' || r.endReason == 'stoppedEarly';
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-                  children: [
+                  children: _stagger([
                     Center(child: FluxArt(mood: early ? FluxMood.comforting : FluxMood.happy, width: 150, bob: true)),
                     const SizedBox(height: 8),
                     Text(early ? 'Every minute counts.' : 'Nice focus.',
@@ -85,7 +86,11 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                       child: Column(
                         children: [
                           // Same face as the live timer, so the result reads as the session's number.
-                          Text('$mins', style: PText.timer.copyWith(fontSize: 88, color: PColors.ink), textAlign: TextAlign.center),
+                          CountUp(
+                            value: mins,
+                            builder: (_, v) =>
+                                Text('$v', style: PText.timer.copyWith(fontSize: 88, color: PColors.ink), textAlign: TextAlign.center),
+                          ),
                           const SizedBox(height: 4),
                           Text('minutes focused${r.overtimeSec > 59 ? ' · ${r.overtimeSec ~/ 60} overtime' : ''}',
                               style: PText.body.copyWith(color: PColors.body), textAlign: TextAlign.center),
@@ -104,7 +109,9 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                       child: IntrinsicHeight(
                         child: Row(
                           children: [
-                            Expanded(child: _SumStat(value: '+${r.pointsEarned}', label: 'points')),
+                            Expanded(
+                              child: CountUp(value: r.pointsEarned, builder: (_, v) => _SumStat(value: '+$v', label: 'points')),
+                            ),
                             const VerticalDivider(width: 1, thickness: 1, color: PColors.line),
                             Expanded(child: _SumStat(value: '$blocks', label: blocks == 1 ? 'block' : 'blocks')),
                             if (task != null || r.stepsDone > 0) ...[
@@ -170,7 +177,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                     ),
                     const SizedBox(height: 28),
                     PrimaryButton(label: 'Done', onPressed: () => _continue(runs)),
-                  ],
+                  ]),
                 );
               },
             ),
@@ -179,6 +186,15 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
       ),
     );
   }
+}
+
+/// Summary items enter one after another (gsap stagger), spacers excluded.
+List<Widget> _stagger(List<Widget> items) {
+  var i = 0;
+  return [
+    for (final w in items)
+      if (w is SizedBox && w.child == null) w else Reveal(delay: PMotionX.staggerAt(i++), child: w)
+  ];
 }
 
 class _SumStat extends StatelessWidget {
@@ -217,7 +233,15 @@ class FluxGrewScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       const Spacer(),
-                      Flexible(child: FittedBox(child: FluxArt(stage: flux.stage, width: 240, bob: true))),
+                      // Flux pops to its new size (back.out), then the text follows.
+                      Flexible(
+                        child: Reveal(
+                          scale: 0.6,
+                          dy: 0,
+                          duration: const Duration(milliseconds: 700),
+                          child: FittedBox(child: FluxArt(stage: flux.stage, width: 240, bob: true)),
+                        ),
+                      ),
                       const SizedBox(height: 24),
                       Semantics(
                         header: true,
@@ -253,13 +277,23 @@ class FluxGrewScreen extends ConsumerWidget {
   }
 }
 
+/// Dots drift down into place and fade in once (power2.out), then stay still.
 class _Confetti extends StatelessWidget {
   const _Confetti();
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _ConfettiPainter());
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: PMotionX.reduced(context) ? 1 : 0, end: 1),
+        duration: const Duration(milliseconds: 1400),
+        curve: PEase.out,
+        builder: (_, t, __) => CustomPaint(painter: _ConfettiPainter(t)),
+      );
 }
 
 class _ConfettiPainter extends CustomPainter {
+  _ConfettiPainter(this.t);
+
+  /// 0 → 1 entrance progress.
+  final double t;
   static const _colors = [PColors.navy, PColors.orange, PColors.green, PColors.yellow, PColors.blue, PColors.red];
   @override
   void paint(Canvas canvas, Size s) {
@@ -269,11 +303,14 @@ class _ConfettiPainter extends CustomPainter {
       final top = i < 20;
       final x = top ? r.nextDouble() * s.width : (i.isEven ? r.nextDouble() * 0.14 : 0.86 + r.nextDouble() * 0.14) * s.width;
       final y = top ? r.nextDouble() * s.height * 0.16 : s.height * (0.16 + r.nextDouble() * 0.34);
-      final p = Offset(x, y);
-      canvas.drawCircle(p, 2.5 + r.nextDouble() * 3, Paint()..color = _colors[i % _colors.length].withValues(alpha: 0.8));
+      // Each dot falls ~60px with a small per-dot lag.
+      final lag = (i % 6) * 0.06;
+      final k = ((t - lag) / (1 - lag)).clamp(0.0, 1.0);
+      final p = Offset(x, y - 60 * (1 - k));
+      canvas.drawCircle(p, 2.5 + r.nextDouble() * 3, Paint()..color = _colors[i % _colors.length].withValues(alpha: 0.8 * k));
     }
   }
 
   @override
-  bool shouldRepaint(_ConfettiPainter old) => false;
+  bool shouldRepaint(_ConfettiPainter old) => old.t != t;
 }

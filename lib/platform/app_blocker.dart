@@ -101,6 +101,13 @@ abstract class AppBlocker {
     String? sub,
   }) async {}
 
+  /// Island (ongoing notification) button taps waiting to be applied: (action, tapped at).
+  /// Actions: pause, resume, break5, endBreak.
+  Future<List<(String, DateTime)>> takeIslandActions() async => const [];
+
+  /// Fires when an island button was tapped while Prody is running.
+  Stream<void> islandActionPokes() => const Stream.empty();
+
   static AppBlocker create() {
     if (kIsWeb) return NoopBlocker();
     if (Platform.isAndroid) return AndroidBlocker();
@@ -199,6 +206,24 @@ class AndroidBlocker extends AppBlocker {
         'progress': progress,
       });
 
+  static final _islandPokes = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> islandActionPokes() => _islandPokes.stream;
+
+  @override
+  Future<List<(String, DateTime)>> takeIslandActions() async {
+    try {
+      final list = await _ch.invokeMethod<List<Object?>>('takeIslandActions') ?? const [];
+      return [
+        for (final e in list.cast<Map<Object?, Object?>>())
+          (e['action']! as String, DateTime.fromMillisecondsSinceEpoch((e['at']! as num).toInt())),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   @override
   Stream<BlockEvent> events() => _events ??= _ev.receiveBroadcastStream().map((e) {
         final m = e as Map<Object?, Object?>;
@@ -239,6 +264,7 @@ class AndroidBlocker extends AppBlocker {
   static Future<void> listenForRoutes(void Function(String route) onRoute) async {
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'openRoute' && call.arguments is String) onRoute(call.arguments as String);
+      if (call.method == 'islandAction') _islandPokes.add(null);
     });
     try {
       final pending = await _ch.invokeMethod<String>('takePendingRoute');

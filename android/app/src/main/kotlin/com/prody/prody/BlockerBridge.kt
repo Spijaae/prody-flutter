@@ -21,6 +21,7 @@ class BlockerBridge(private val ctx: Context, messenger: BinaryMessenger) : Meth
     private val events = EventChannel(messenger, "prody/blocker/events")
 
     init {
+        current = this
         channel.setMethodCallHandler(this)
         events.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, sink: EventChannel.EventSink) {
@@ -35,7 +36,19 @@ class BlockerBridge(private val ctx: Context, messenger: BinaryMessenger) : Meth
         BlockerState.load(ctx)
     }
 
+    /** Tells Dart to drain the island-tap queue (see IslandActionReceiver). */
+    fun pokeIslandAction() {
+        main.post {
+            try {
+                channel.invokeMethod("islandAction", null)
+            } catch (e: Throwable) {
+                // Engine gone: the queue is drained on next launch instead.
+            }
+        }
+    }
+
     fun dispose() {
+        if (current === this) current = null
         channel.setMethodCallHandler(null)
         events.setStreamHandler(null)
         eventSink = null
@@ -86,6 +99,7 @@ class BlockerBridge(private val ctx: Context, messenger: BinaryMessenger) : Meth
                     OngoingNotifier.cancel(ctx)
                     result.success(null)
                 }
+                "takeIslandActions" -> result.success(IslandActionReceiver.take(ctx))
                 "updateOngoing" -> {
                     val endsAt = call.long("endsAt") ?: 0L
                     if (BlockerState.active && endsAt > 0) {
@@ -173,6 +187,8 @@ class BlockerBridge(private val ctx: Context, messenger: BinaryMessenger) : Meth
     }
 
     companion object {
+        @Volatile var current: BlockerBridge? = null
+
         @Volatile private var eventSink: EventChannel.EventSink? = null
         @Volatile var pendingRoute: String? = null
         private val main = Handler(Looper.getMainLooper())

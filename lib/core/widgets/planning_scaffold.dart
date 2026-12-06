@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'misc.dart';
 import 'sky.dart';
+import '../motion/motion.dart';
 
 /// Planning screen layout: sky band on top with header content, and a rounded
 /// sheet (r32) that scrolls over it. Keeps a phone column on wide windows.
@@ -31,6 +32,15 @@ class PlanningScaffold extends StatelessWidget {
 
   /// Fixed bottom area (primary button) instead of the nav pill.
   final Widget? bottom;
+
+  static List<Widget> _staggered(List<Widget> children) {
+    var i = 0;
+    return [
+      for (final c in children)
+        // Spacers don't animate and don't take a stagger slot.
+        if (c is SizedBox && c.child == null) c else Reveal(delay: PMotionX.staggerAt(i++), child: c),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +95,8 @@ class PlanningScaffold extends StatelessWidget {
                           ? MediaQuery.paddingOf(context).bottom + PSpace.s24
                           : math.max(bottomPadding, MediaQuery.paddingOf(context).bottom + PSpace.s24),
                     ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+                    // Content enters staggered, top to bottom (gsap stagger 0.045, power2.out).
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _staggered(children)),
                   ),
                 ),
               ],

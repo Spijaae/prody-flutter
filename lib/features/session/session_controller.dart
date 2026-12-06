@@ -27,6 +27,7 @@ const _pauseUnblockCap = Duration(hours: 3);
 class SessionController extends Notifier<SessionState?> {
   Timer? _ticker;
   StreamSubscription<BlockEvent>? _blockSub;
+  StreamSubscription<void>? _islandSub;
   DateTime _lastPersist = DateTime.fromMillisecondsSinceEpoch(0);
 
   static const _timeUpNotifId = 1000;
@@ -42,7 +43,9 @@ class SessionController extends Notifier<SessionState?> {
     ref.onDispose(() {
       _ticker?.cancel();
       _blockSub?.cancel();
+      _islandSub?.cancel();
     });
+    _islandSub = ref.read(appBlockerProvider).islandActionPokes().listen((_) => unawaited(applyIslandActions()));
     return null;
   }
 
@@ -60,9 +63,37 @@ class SessionController extends Notifier<SessionState?> {
       }
       await _startBlocker(state!);
       _startTicker();
+      await applyIslandActions();
     } catch (e) {
       debugPrint('Could not restore session: $e');
     }
+  }
+
+  /// Applies Pause / Break / Resume taps from the island, each at the moment it was tapped,
+  /// then re-syncs blocking and the island with the real session state. The native side
+  /// already changed blocking on tap, so this only makes the session agree.
+  Future<void> applyIslandActions() async {
+    final taps = await _blocker.takeIslandActions();
+    if (taps.isEmpty) return;
+    var s = state;
+    if (s == null) return;
+    for (final (action, at) in taps) {
+      final when = at.isAfter(clock()) ? clock() : at;
+      s = SessionMachine.tick(s!, when);
+      s = switch (action) {
+        'pause' => SessionMachine.pause(s, when),
+        'resume' => SessionMachine.resume(s, when),
+        'break5' => SessionMachine.startBreak(s, when, minutes: 5),
+        'endBreak' => SessionMachine.endBreak(s, when),
+        _ => s,
+      };
+    }
+    final next = SessionMachine.tick(s!, clock());
+    await _apply(next);
+    if (next.phase == SessionPhase.ended) return;
+    await _syncBlocking(next);
+    await _scheduleTimeUp(next);
+    await _refreshOngoing();
   }
 
   bool get isActive => state != null && state!.phase != SessionPhase.ended;
@@ -191,7 +222,7 @@ class SessionController extends Notifier<SessionState?> {
   Future<String?> _stepLine(SessionState s) async {
     if (s.taskId == null) return null;
     try {
-      final t = await ref.read(tasksRepoProvider).watchOne(s.taskId!).first;
+      final t = await ref.read(tasksRepoProvider).getOne(s.taskId!);
       if (t == null || t.steps.isEmpty) return null;
       final cur = t.currentStep;
       if (cur == null) return 'All ${t.steps.length} steps done';

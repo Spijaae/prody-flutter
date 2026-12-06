@@ -18,6 +18,7 @@ import '../../core/widgets/sky.dart';
 import '../../data/providers.dart';
 import '../../platform/app_blocker.dart';
 import 'session_controller.dart';
+import '../../core/motion/motion.dart';
 
 /// Number of apps/categories in the active block list, plus whether the OS lets us block.
 final _blockInfoProvider = FutureProvider.autoDispose<({int count, BlockerStatus status})>((ref) async {
@@ -110,8 +111,33 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
             child: PhoneColumn(
               child: Stack(
                 children: [
-                  Positioned.fill(child: onBreak ? _BreakView(s: s, now: now) : _RunningView(s: s, now: now)),
-                  if (s.phase == SessionPhase.timeUp) Positioned.fill(child: _TimeUpPanel(s: s, now: now)),
+                  // Focus <-> break cross-fade with a slight zoom (gsap timeline: out then in).
+                  Positioned.fill(
+                    child: AnimatedSwitcher(
+                      duration: PMotionX.reduced(context) ? Duration.zero : PMotion.phase,
+                      switchInCurve: PEase.out,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (c, a) => FadeTransition(
+                        opacity: a,
+                        child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: c),
+                      ),
+                      child: onBreak
+                          ? _BreakView(key: const ValueKey('break'), s: s, now: now)
+                          : _RunningView(key: const ValueKey('run'), s: s, now: now),
+                    ),
+                  ),
+                  // Time's up panel rises from the bottom.
+                  Positioned.fill(
+                    child: AnimatedSwitcher(
+                      duration: PMotionX.reduced(context) ? Duration.zero : PMotion.sheet,
+                      switchInCurve: PEase.outStrong,
+                      transitionBuilder: (c, a) => FadeTransition(
+                        opacity: a,
+                        child: SlideTransition(position: Tween(begin: const Offset(0, 0.08), end: Offset.zero).animate(a), child: c),
+                      ),
+                      child: s.phase == SessionPhase.timeUp ? _TimeUpPanel(s: s, now: now) : const SizedBox.shrink(),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -201,7 +227,7 @@ String? _stepLine(WidgetRef ref, SessionState s) {
 }
 
 class _RunningView extends ConsumerWidget {
-  const _RunningView({required this.s, required this.now});
+  const _RunningView({super.key, required this.s, required this.now});
   final SessionState s;
   final DateTime now;
 
@@ -222,11 +248,17 @@ class _RunningView extends ConsumerWidget {
       children: [
         _TopBar(s: s, subtitle: _stepLine(ref, s)),
         const Spacer(),
-        ProgressRing(
-          progress: progress,
-          color: overtime ? PColors.moon : PColors.onNight,
-          child: Opacity(
-              opacity: paused ? 0.55 : 1, child: FluxArt(mood: paused ? FluxMood.sleepy : FluxMood.focused, width: 200, bob: !paused)),
+        // The ring glides between the once-a-second updates instead of stepping.
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: progress),
+          duration: PMotionX.reduced(context) ? Duration.zero : const Duration(seconds: 1),
+          builder: (context, p, child) => ProgressRing(progress: p, color: overtime ? PColors.moon : PColors.onNight, child: child!),
+          // Flux dims/brightens smoothly on pause and resume.
+          child: AnimatedOpacity(
+            opacity: paused ? 0.55 : 1,
+            duration: PMotionX.reduced(context) ? Duration.zero : PMotion.phase,
+            child: FluxArt(mood: paused ? FluxMood.sleepy : FluxMood.focused, width: 200, bob: !paused),
+          ),
         ),
         const SizedBox(height: 24),
         Semantics(
@@ -406,7 +438,7 @@ class _HoldToPauseState extends State<_HoldToPause> with SingleTickerProviderSta
 
 /// C4: Flux with mug, break countdown. Apps are unblocked until the break ends.
 class _BreakView extends ConsumerWidget {
-  const _BreakView({required this.s, required this.now});
+  const _BreakView({super.key, required this.s, required this.now});
   final SessionState s;
   final DateTime now;
 

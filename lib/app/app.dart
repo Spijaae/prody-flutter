@@ -46,6 +46,7 @@ class _ProdyAppState extends ConsumerState<ProdyApp> with WidgetsBindingObserver
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      unawaited(ref.read(sessionProvider.notifier).applyIslandActions());
       unawaited(ref.read(scheduleServiceProvider).sync());
       unawaited(ref.read(scheduleServiceProvider).autoStartDue(context));
     }

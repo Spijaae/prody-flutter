@@ -10,6 +10,7 @@ import '../../core/widgets/planning_scaffold.dart';
 import '../../data/db.dart';
 import '../../data/providers.dart';
 import '../../platform/categories.dart';
+import '../../core/motion/motion.dart';
 
 final _blocksAllProvider = StreamProvider<List<BlockEventRow>>(
   (ref) => ref.watch(sessionsRepoProvider).watchBlocks(DateTime(2000), DateTime(2100)),
@@ -232,14 +233,15 @@ class _Bars extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            for (var i = 0; i < values.length; i++) Expanded(child: _bar(i, max)),
+            for (var i = 0; i < values.length; i++) Expanded(child: _bar(context, i, max)),
           ],
         ),
       ),
     );
   }
 
-  Widget _bar(int i, int max) {
+  Widget _bar(BuildContext context, int i, int max) {
+    final reduced = PMotionX.reduced(context);
     final isToday = DateTime(from.year, from.month, from.day + i) == today;
     final frac = max == 0 ? 0.03 : (values[i] / max).clamp(0.03, 1.0);
     final label = month ? ((i + 1) % 5 == 0 || i == 0 ? '${i + 1}' : '') : Fmt.weekdayLetters[i];
@@ -259,8 +261,13 @@ class _Bars extends StatelessWidget {
               ),
             ),
           Flexible(
-            child: FractionallySizedBox(
-              heightFactor: frac,
+            // Bars grow from the baseline left to right (stagger 45 ms, power2.out).
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey('${month}_$i'),
+              tween: Tween(begin: reduced ? frac : 0, end: frac),
+              duration: Duration(milliseconds: 700 + 45 * (month ? 0 : i)),
+              curve: Interval((month ? 0 : 45 * i) / (700 + 45 * (month ? 0 : i)), 1, curve: PEase.out),
+              builder: (_, f, child) => FractionallySizedBox(heightFactor: f, child: child),
               child: Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: month ? double.infinity : 28),

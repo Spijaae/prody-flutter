@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'p_icon.dart';
 import 'sky.dart';
+import '../motion/motion.dart';
 
 class NavTab {
   const NavTab(this.label, this.icon);
@@ -62,15 +63,20 @@ class _Tab extends StatelessWidget {
         color: selected ? PColors.navy : Colors.transparent,
         borderRadius: BorderRadius.circular(24),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          PIcon(tab.icon, bold: selected, color: selected ? PColors.onNight : PColors.ink),
-          if (selected) ...[
-            const SizedBox(width: 8),
-            Text(tab.label, style: PText.bodyStrong.copyWith(fontSize: 15, fontWeight: FontWeight.w700, color: PColors.onNight)),
+      // The label unfolds instead of popping, so the pill glides between tabs.
+      child: AnimatedSize(
+        duration: PMotionX.reduced(context) ? Duration.zero : PMotion.state + const Duration(milliseconds: 60),
+        curve: PEase.out,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PIcon(tab.icon, bold: selected, color: selected ? PColors.onNight : PColors.ink),
+            if (selected) ...[
+              const SizedBox(width: 8),
+              Text(tab.label, style: PText.bodyStrong.copyWith(fontSize: 15, fontWeight: FontWeight.w700, color: PColors.onNight)),
+            ],
           ],
-        ],
+        ),
       ),
     );
     return Semantics(

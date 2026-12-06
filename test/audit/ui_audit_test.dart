@@ -1,3 +1,4 @@
+import 'dart:async';
 // UI audit (not part of the normal suite): renders every screen with realistic data at
 // several phone sizes, saves PNGs to build/audit/ and lists layout errors (overflows etc.).
 // Run: PRODY_AUDIT=1 flutter test test/audit/ui_audit_test.dart
@@ -147,9 +148,18 @@ void main() {
       Future<void> shot(String name, String route, {Future<void> Function()? before}) async {
         debugPrint('AUDIT ${cfg.name} $name');
         errors.clear();
-        if (before != null) await t.runAsync(before);
+        // Not awaited inside runAsync: the session's DB reads must interleave with the app's
+        // live drift streams, which only progress as the test pumps.
+        if (before != null) {
+          unawaited(before());
+          await _settle(t);
+        }
         c.read(routerProvider).go(route);
         await _settle(t);
+        // Let entrance animations (stagger, count-ups, bar growth) finish before the shot.
+        for (var i = 0; i < 8; i++) {
+          await t.pump(const Duration(milliseconds: 200));
+        }
         final ro = t.renderObject<RenderRepaintBoundary>(find.byKey(_key));
         await t.runAsync(() async {
           final img = await ro.toImage(pixelRatio: 1);
@@ -187,7 +197,7 @@ void main() {
         await c.read(sessionProvider.notifier).endBreak();
         await c.read(sessionProvider.notifier).pause();
       });
-      await t.runAsync(() => c.read(sessionProvider.notifier).end(EndReason.completed));
+      unawaited(c.read(sessionProvider.notifier).end(EndReason.completed));
       await _settle(t);
 
       await t.pumpWidget(const SizedBox());
@@ -231,10 +241,10 @@ void main() {
 
     c.read(routerProvider).go('/today');
     await _settle(t);
-    await t.runAsync(() => c.read(sessionProvider.notifier).start(title: 'First focus', minutes: 25));
+    unawaited(c.read(sessionProvider.notifier).start(title: 'First focus', minutes: 25));
     await _settle(t);
     await shot('today_empty_island');
-    await t.runAsync(() => c.read(sessionProvider.notifier).end(EndReason.completed));
+    unawaited(c.read(sessionProvider.notifier).end(EndReason.completed));
     await _settle(t);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));

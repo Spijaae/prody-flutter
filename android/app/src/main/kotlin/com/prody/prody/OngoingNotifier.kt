@@ -18,6 +18,20 @@ import android.os.Bundle
  * HyperOS island) can pick it up. On older versions it is a normal ongoing notification.
  */
 object OngoingNotifier {
+    /** What the island last showed, so island buttons can re-post it without Dart. */
+    data class Last(val title: String = "Focus", val countTo: Long = 0L, val status: String = "focus", val progress: Int = 0, val sub: String? = null)
+
+    @Volatile var last = Last()
+        private set
+
+    /** Focus time left when a pause/break started from the island (restored on resume). */
+    @Volatile var frozenRemainingMs = 0L
+        private set
+
+    fun freeze(now: Long) {
+        if (last.status == "focus") frozenRemainingMs = (last.countTo - now).coerceAtLeast(0L)
+    }
+
     private const val CHANNEL = "prody_ongoing"
     private const val ID = 4242
     private const val NAVY = 0xFF1E3A8A.toInt()
@@ -60,6 +74,8 @@ object OngoingNotifier {
             "overtime" -> "Overtime · apps blocked"
             else -> "Focusing · apps blocked"
         }
+        last = Last(title, countTo, status, progress, sub)
+        if (status == "focus") frozenRemainingMs = (countTo - System.currentTimeMillis()).coerceAtLeast(0L)
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(c, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(c)
         b.setSmallIcon(R.drawable.ic_stat_flux)
             .setColor(NAVY)
@@ -71,6 +87,17 @@ object OngoingNotifier {
             .setContentIntent(open)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
+
+        // Island buttons: one or two, matching what the session can do right now.
+        when (status) {
+            "focus" -> {
+                b.addAction(action(c, IslandActionReceiver.PAUSE, "Pause", 1))
+                b.addAction(action(c, IslandActionReceiver.BREAK5, "Break 5 min", 2))
+            }
+            // Overtime: no pause/break in the session rules; wrap up happens in the app.
+            "paused" -> b.addAction(action(c, IslandActionReceiver.RESUME, "Resume", 3))
+            "break" -> b.addAction(action(c, IslandActionReceiver.END_BREAK, "End break", 4))
+        }
 
         val counting = status != "paused" && status != "overtime" && countTo > System.currentTimeMillis()
         if (counting && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -124,6 +151,16 @@ object OngoingNotifier {
                 CrashLog.write(c, "Plain notification failed", e2)
             }
         }
+    }
+
+    private fun action(c: Context, what: String, label: String, req: Int): Notification.Action {
+        val pi = PendingIntent.getBroadcast(
+            c, 100 + req,
+            Intent(c, IslandActionReceiver::class.java).putExtra(IslandActionReceiver.EXTRA_ACTION, what),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        @Suppress("DEPRECATION")
+        return Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_stat_flux), label, pi).build()
     }
 
     fun cancel(c: Context) {

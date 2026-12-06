@@ -40,8 +40,7 @@ class FluxArt extends StatefulWidget {
 }
 
 class _FluxArtState extends State<FluxArt> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(seconds: 3));
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 3));
 
   @override
   void didChangeDependencies() {
@@ -105,48 +104,60 @@ class FluxAvatar extends StatelessWidget {
 
 /// Flux speech bubble (DM Serif Text, at most one per screen).
 class FluxBubble extends StatelessWidget {
-  const FluxBubble(this.text, {super.key, this.tailLeft = true, this.night = false});
+  const FluxBubble(this.text, {super.key, this.tailAt = 0.5, this.night = false});
 
   final String text;
-  final bool tailLeft;
+
+  /// Where the tail sits along the top edge (0 = left, 0.5 = centre, 1 = right).
+  /// Flux is drawn above the bubble, so the tail points up at it.
+  final double tailAt;
   final bool night;
 
   @override
   Widget build(BuildContext context) {
     final bg = night ? PColors.card.withValues(alpha: 0.95) : PColors.card;
-    return CustomPaint(
-      painter: _BubbleTail(color: bg, left: tailLeft),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(PRadius.r16),
-          boxShadow: PShadows.card,
-        ),
+    return DecoratedBox(
+      // One shape for body + tail, so the shadow wraps both and they never look detached.
+      decoration: ShapeDecoration(color: bg, shape: _BubbleBorder(tailAt: tailAt), shadows: PShadows.card),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12 + _BubbleBorder.tailH, 16, 12),
         child: Text(text, style: PText.flux.copyWith(color: PColors.navy)),
       ),
     );
   }
 }
 
-class _BubbleTail extends CustomPainter {
-  _BubbleTail({required this.color, required this.left});
-  final Color color;
-  final bool left;
+/// Rounded rectangle with a soft tail on the top edge.
+class _BubbleBorder extends ShapeBorder {
+  const _BubbleBorder({required this.tailAt});
+  final double tailAt;
+
+  static const tailH = 9.0;
+  static const tailW = 20.0;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final y = size.height - 18;
-    final x = left ? 0.0 : size.width;
-    final d = left ? -8.0 : 8.0;
-    final path = Path()
-      ..moveTo(x, y - 6)
-      ..lineTo(x + d, y + 4)
-      ..lineTo(x, y + 8)
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) => getOuterPath(rect, textDirection: textDirection);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
+    final body = Rect.fromLTRB(rect.left, rect.top + tailH, rect.right, rect.bottom);
+    const r = PRadius.r16;
+    final cx = (rect.left + r + tailW / 2) + (rect.width - 2 * r - tailW) * tailAt.clamp(0.0, 1.0);
+    final tail = Path()
+      ..moveTo(cx - tailW / 2, body.top + 1)
+      // Rounded tip: two quadratic curves meeting just under the apex.
+      ..quadraticBezierTo(cx - 3, body.top - tailH + 2, cx, body.top - tailH)
+      ..quadraticBezierTo(cx + 3, body.top - tailH + 2, cx + tailW / 2, body.top + 1)
       ..close();
-    canvas.drawPath(path, Paint()..color = color);
+    return Path.combine(PathOperation.union, Path()..addRRect(RRect.fromRectAndRadius(body, const Radius.circular(r))), tail);
   }
 
   @override
-  bool shouldRepaint(_BubbleTail old) => old.color != color || old.left != left;
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
+
+  @override
+  ShapeBorder scale(double t) => this;
 }
