@@ -38,15 +38,22 @@ class BlockPlan {
   final List<String> categories;
   final List<String> apps;
 
-  static BlockPlan fromTargets(List<BlockTargetRow> targets, {required String sessionName, required DateTime endsAt, String? note, DateTime? startedAt}) {
+  static BlockPlan fromTargets(List<BlockTargetRow> targets,
+      {required String sessionName, required DateTime endsAt, String? note, DateTime? startedAt}) {
     final platform = Platform.isAndroid ? 'android' : (Platform.isWindows ? 'windows' : 'other');
     return BlockPlan(
       sessionName: sessionName,
       note: note,
       endsAt: endsAt,
       startedAt: startedAt,
-      categories: [for (final t in targets) if (t.kind == 'category') t.value],
-      apps: [for (final t in targets) if (t.kind == 'app' && (t.platform == platform || t.platform == 'any')) t.value],
+      categories: [
+        for (final t in targets)
+          if (t.kind == 'category') t.value
+      ],
+      apps: [
+        for (final t in targets)
+          if (t.kind == 'app' && (t.platform == platform || t.platform == 'any')) t.value
+      ],
     );
   }
 
@@ -84,7 +91,15 @@ abstract class AppBlocker {
   /// Ongoing "Focus · mm:ss left" indicator (Android foreground service).
   /// The ongoing "island" notification. [status] is focus, overtime, paused or break;
   /// [countTo] is what the countdown counts to (session end, or break end).
-  Future<void> updateOngoing({required String title, required DateTime endsAt, required String status, DateTime? countTo, int progress = 0}) async {}
+  Future<void> updateOngoing({
+    required String title,
+    required DateTime endsAt,
+    required String status,
+    DateTime? countTo,
+    int progress = 0,
+    String? line,
+    String? sub,
+  }) async {}
 
   static AppBlocker create() {
     if (kIsWeb) return NoopBlocker();
@@ -137,8 +152,7 @@ class AndroidBlocker extends AppBlocker {
   Future<List<PickableApp>> listApps() async {
     final raw = await _ch.invokeListMethod<Map<Object?, Object?>>('listApps') ?? const [];
     return [
-      for (final m in raw)
-        PickableApp(id: m['package']! as String, label: m['label']! as String, category: m['category'] as String?),
+      for (final m in raw) PickableApp(id: m['package']! as String, label: m['label']! as String, category: m['category'] as String?),
     ]..sort((a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()));
   }
 
@@ -166,8 +180,18 @@ class AndroidBlocker extends AppBlocker {
   Future<void> stopBlocking() => _ch.invokeMethod('stopBlocking');
 
   @override
-  Future<void> updateOngoing({required String title, required DateTime endsAt, required String status, DateTime? countTo, int progress = 0}) =>
+  Future<void> updateOngoing({
+    required String title,
+    required DateTime endsAt,
+    required String status,
+    DateTime? countTo,
+    int progress = 0,
+    String? line,
+    String? sub,
+  }) =>
       _ch.invokeMethod('updateOngoing', {
+        'line': line,
+        'sub': sub,
         'title': title,
         'endsAt': endsAt.millisecondsSinceEpoch,
         'countTo': (countTo ?? endsAt).millisecondsSinceEpoch,

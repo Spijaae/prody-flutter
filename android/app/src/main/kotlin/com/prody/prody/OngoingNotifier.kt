@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 
@@ -20,6 +21,8 @@ object OngoingNotifier {
     private const val CHANNEL = "prody_ongoing"
     private const val ID = 4242
     private const val NAVY = 0xFF1E3A8A.toInt()
+    private const val BAR_BLUE = 0xFF5B8CFF.toInt()
+    private const val BUTTER = 0xFFE9CF7A.toInt()
 
     // Values of Notification.EXTRA_REQUEST_PROMOTED_ONGOING / the short critical text extra.
     private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
@@ -30,7 +33,7 @@ object OngoingNotifier {
      * [countTo]: the moment the chronometer counts down to (session end, or break end).
      * [progress]: 0–100 of the planned session.
      */
-    private fun show(c: Context, title: String, countTo: Long, status: String, progress: Int, live: Boolean) {
+    private fun show(c: Context, title: String, countTo: Long, status: String, progress: Int, line: String?, sub: String?, live: Boolean) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             // DEFAULT importance (silent): Live Updates are not promoted from LOW/MIN channels.
@@ -49,7 +52,9 @@ object OngoingNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val resting = status == "paused" || status == "break"
-        val text = when (status) {
+        // [line] / [sub] come from Dart (minutes left, end time, step, what's blocked);
+        // these are fallbacks for older app builds.
+        val text = line ?: when (status) {
             "paused" -> "Paused · apps unblocked until you resume"
             "break" -> "On a break · apps unblocked"
             "overtime" -> "Overtime · apps blocked"
@@ -60,6 +65,7 @@ object OngoingNotifier {
             .setColor(NAVY)
             .setContentTitle(title)
             .setContentText(text)
+            .setSubText(sub)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
@@ -75,10 +81,16 @@ object OngoingNotifier {
 
         if (live && Build.VERSION.SDK_INT >= 36) {
             // Live Update: progress bar in the shade, short text in the chip/island when not counting.
+            // Bright blue reads on the black island and on the light shade; Flux rides the bar.
             val style = Notification.ProgressStyle()
                 .setProgress(progress.coerceIn(0, 100))
-                .setStyledByProgress(false)
-                .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100).setColor(NAVY)))
+                .setStyledByProgress(true)
+                .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100).setColor(if (resting) BUTTER else BAR_BLUE)))
+            try {
+                style.setProgressTrackerIcon(Icon.createWithResource(c, R.drawable.ic_progress_flux))
+            } catch (e: Throwable) {
+                // Optional decoration: keep the Live Update without it.
+            }
             b.setStyle(style)
             // setRequestPromotedOngoing / setShortCriticalText only exist from Android 16 QPR
             // (API 36.1); some Android 16 builds (e.g. vivo, SDK 36.0) lack them and throw
@@ -101,13 +113,13 @@ object OngoingNotifier {
     }
 
     /** Never let the indicator take the app down: on any failure, post a plain notification. */
-    fun showSafely(c: Context, title: String, countTo: Long, status: String, progress: Int) {
+    fun showSafely(c: Context, title: String, countTo: Long, status: String, progress: Int, line: String? = null, sub: String? = null) {
         try {
-            show(c, title, countTo, status, progress, live = true)
+            show(c, title, countTo, status, progress, line, sub, live = true)
         } catch (e: Throwable) {
             CrashLog.write(c, "Live Update notification failed, using plain one", e)
             try {
-                show(c, title, countTo, status, progress, live = false)
+                show(c, title, countTo, status, progress, line, sub, live = false)
             } catch (e2: Throwable) {
                 CrashLog.write(c, "Plain notification failed", e2)
             }

@@ -98,6 +98,8 @@ class BlockerBridge(private val ctx: Context, messenger: BinaryMessenger) : Meth
                         call.long("countTo") ?: endsAt,
                         call.argument<String>("status") ?: "focus",
                         call.argument<Int>("progress") ?: 0,
+                        call.argument<String>("line"),
+                        call.argument<String>("sub"),
                     )
                     result.success(null)
                 }

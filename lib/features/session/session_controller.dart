@@ -12,6 +12,7 @@ import '../../data/providers.dart';
 import '../../data/repos.dart';
 import '../../platform/app_blocker.dart';
 import '../../platform/notifications.dart';
+import 'ongoing_text.dart';
 
 final appBlockerProvider = Provider<AppBlocker>((ref) => AppBlocker.create());
 
@@ -108,6 +109,7 @@ class SessionController extends Notifier<SessionState?> {
   Future<void> _startBlocker(SessionState s, {List<BlockTargetRow>? targets}) async {
     try {
       targets ??= (await ref.read(blockListsRepoProvider).getDefault())?.targets ?? const [];
+      _blockedCount = targets.length;
       final now = clock();
       final plan = BlockPlan.fromTargets(targets, sessionName: s.title, endsAt: s.endsAt(now), note: s.note, startedAt: s.startedAt);
       // Sent even when permission is missing: Android keeps the plan and starts blocking
@@ -183,8 +185,25 @@ class SessionController extends Notifier<SessionState?> {
     } catch (_) {}
   }
 
-  Future<void> _pushOngoing(SessionState s) {
+  /// Number of apps/categories in the session's block list (for the island text).
+  int _blockedCount = 0;
+
+  Future<String?> _stepLine(SessionState s) async {
+    if (s.taskId == null) return null;
+    try {
+      final t = await ref.read(tasksRepoProvider).watchOne(s.taskId!).first;
+      if (t == null || t.steps.isEmpty) return null;
+      final cur = t.currentStep;
+      if (cur == null) return 'All ${t.steps.length} steps done';
+      return 'Step ${t.steps.indexOf(cur) + 1} of ${t.steps.length} · ${cur.title}';
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _pushOngoing(SessionState s) async {
     final now = clock();
+    final text = ongoingText(s, now, blockedCount: _blockedCount, stepLine: await _stepLine(s));
     final status = switch (s.phase) {
       SessionPhase.paused => 'paused',
       SessionPhase.onBreak => 'break',
@@ -197,13 +216,16 @@ class SessionController extends Notifier<SessionState?> {
       status: status,
       countTo: s.phase == SessionPhase.onBreak ? now.add(Duration(seconds: s.breakRemainingSec(now))) : null,
       progress: (s.progress(now) * 100).round().clamp(0, 100),
+      line: text.line,
+      sub: text.sub,
     );
   }
 
   Future<void> _scheduleTimeUp(SessionState s) async {
     await Notifications.instance.cancel(_timeUpNotifId);
     if (s.phase == SessionPhase.running || s.phase == SessionPhase.overtime) {
-      await Notifications.instance.schedule(_timeUpNotifId, s.endsAt(clock()), "Time's up!", '${s.title}: wrap up or keep going.', payload: 'session');
+      await Notifications.instance
+          .schedule(_timeUpNotifId, s.endsAt(clock()), "Time's up!", '${s.title}: wrap up or keep going.', payload: 'session');
     }
   }
 
