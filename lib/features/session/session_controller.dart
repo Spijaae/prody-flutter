@@ -31,6 +31,7 @@ class SessionController extends Notifier<SessionState?> {
   DateTime _lastPersist = DateTime.fromMillisecondsSinceEpoch(0);
 
   static const _timeUpNotifId = 1000;
+  static const _breakOverNotifId = 1001;
 
   /// Injectable clock for tests.
   DateTime Function() clock = DateTime.now;
@@ -178,7 +179,11 @@ class SessionController extends Notifier<SessionState?> {
       }
       final restChanged = isResting(s.phase) != isResting(next.phase);
       if ((unblockEnded || restChanged) && next.phase != SessionPhase.ended) unawaited(_syncBlocking(next));
-      if (s.phase == SessionPhase.onBreak && next.phase == SessionPhase.running) unawaited(_refreshOngoing());
+      if (s.phase == SessionPhase.onBreak && next.phase == SessionPhase.running) {
+        // A break that ran out by itself: time's up has to be scheduled again (the break cancelled it).
+        unawaited(_scheduleTimeUp(next));
+        unawaited(_refreshOngoing());
+      }
     } else if (now.difference(_lastPersist) > const Duration(seconds: 15)) {
       await _persist(s);
     }
@@ -252,11 +257,18 @@ class SessionController extends Notifier<SessionState?> {
     );
   }
 
+  /// The OS fires these even when Prody is in the background or closed.
   Future<void> _scheduleTimeUp(SessionState s) async {
     await Notifications.instance.cancel(_timeUpNotifId);
+    await Notifications.instance.cancel(_breakOverNotifId);
+    final now = clock();
     if (s.phase == SessionPhase.running || s.phase == SessionPhase.overtime) {
       await Notifications.instance
-          .schedule(_timeUpNotifId, s.endsAt(clock()), "Time's up!", '${s.title}: wrap up or keep going.', payload: 'session');
+          .schedule(_timeUpNotifId, s.endsAt(now), "Time's up!", '${s.title}: wrap up or keep going.', payload: 'session');
+    } else if (s.phase == SessionPhase.onBreak) {
+      await Notifications.instance.schedule(_breakOverNotifId, now.add(Duration(seconds: s.breakRemainingSec(now))), "Break's over",
+          'Back to ${s.title}. Your blocked apps are blocked again.',
+          payload: 'session');
     }
   }
 
@@ -355,6 +367,7 @@ class SessionController extends Notifier<SessionState?> {
       await _blocker.stopBlocking();
     } catch (_) {}
     await Notifications.instance.cancel(_timeUpNotifId);
+    await Notifications.instance.cancel(_breakOverNotifId);
     state = null;
   }
 }

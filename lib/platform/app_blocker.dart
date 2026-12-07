@@ -274,6 +274,16 @@ class AndroidBlocker extends AppBlocker {
     }
   }
 
-  /// Opens the Android settings page for exact alarms / battery so schedules fire on time.
+  /// True when battery optimisation won't hold back Prody's alarms (always true off Android).
+  static Future<bool> ignoringBatteryOptimizations() async {
+    if (kIsWeb || !Platform.isAndroid) return true;
+    try {
+      return await _ch.invokeMethod<bool>('ignoringBattery') ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Opens an Android settings page: exactAlarm, battery, batteryAsk, notifications, appInfo.
   static Future<void> openSetting(String which) => _ch.invokeMethod('openSetting', {'which': which});
 }

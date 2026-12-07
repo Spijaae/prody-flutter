@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -5,7 +6,25 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Local notifications: 5-min reminder, time's up, session started, missed.
+import 'app_blocker.dart';
+
+/// What stands between Prody and a notification arriving on time.
+class NotificationHealth {
+  const NotificationHealth({required this.allowed, this.exactAlarms = true, this.backgroundOk = true});
+
+  /// The OS lets Prody post notifications at all.
+  final bool allowed;
+
+  /// Android: alarms may fire at the exact minute.
+  final bool exactAlarms;
+
+  /// Android: battery saving won't hold reminders back while Prody is closed.
+  final bool backgroundOk;
+
+  bool get allGood => allowed && exactAlarms && backgroundOk;
+}
+
+/// Local notifications: session reminders, task reminders, time's up, break over.
 /// Scheduled times are absolute instants (UTC), so no local time-zone lookup is needed.
 class Notifications {
   Notifications._();
@@ -24,6 +43,21 @@ class Notifications {
     importance: Importance.high,
     priority: Priority.high,
   );
+
+  static const _reminders = AndroidNotificationDetails(
+    'prody_reminders',
+    'Task reminders',
+    channelDescription: 'A heads-up before a task with a start time',
+    importance: Importance.high,
+    priority: Priority.high,
+    category: AndroidNotificationCategory.reminder,
+  );
+
+  /// Failures go to the on-device crash log (Me → Copy crash log), so a silent miss can be traced.
+  static void _log(String what, Object e, [StackTrace? st]) {
+    debugPrint('$what: $e');
+    if (!kIsWeb && Platform.isAndroid) unawaited(AndroidBlocker.logError('Notifications · $what: $e', st));
+  }
 
   Future<void> init() async {
     if (kIsWeb || !(Platform.isAndroid || Platform.isWindows || Platform.isLinux || Platform.isMacOS || Platform.isIOS)) return;
@@ -44,8 +78,8 @@ class Notifications {
       final launch = await _plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp ?? false) tapped.value = launch!.notificationResponse?.payload;
       _ready = true;
-    } catch (e) {
-      debugPrint('Notifications unavailable: $e');
+    } catch (e, st) {
+      _log('init failed', e, st);
     }
   }
 
@@ -68,24 +102,66 @@ class Notifications {
     return true;
   }
 
+  Future<NotificationHealth> health() async {
+    if (!_ready) return const NotificationHealth(allowed: false);
+    if (!Platform.isAndroid) return const NotificationHealth(allowed: true);
+    final a = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    bool exact = true;
+    try {
+      exact = await a?.canScheduleExactNotifications() ?? true;
+    } catch (_) {}
+    return NotificationHealth(
+      allowed: await enabled(),
+      exactAlarms: exact,
+      backgroundOk: await AndroidBlocker.ignoringBatteryOptimizations(),
+    );
+  }
+
+  /// The system page where Prody's notifications are switched on.
+  Future<void> openSettings() async {
+    if (!kIsWeb && Platform.isAndroid) await AndroidBlocker.openSetting('notifications');
+  }
+
+  /// One notification now and one scheduled [later], to prove both paths work.
+  Future<void> sendTest({Duration later = const Duration(seconds: 30)}) async {
+    await show(_testNowId, 'Notifications work', "You'll hear from Prody before tasks and when focus ends.");
+    await schedule(_testLaterId, DateTime.now().add(later), 'Reminders work too',
+        'This one was scheduled. Task and session reminders will arrive like this, even with Prody closed.',
+        reminder: true);
+  }
+
+  static const _testNowId = 990;
+  static const _testLaterId = 991;
+
+  /// Ids of notifications waiting to fire.
+  Future<Set<int>> pendingIds() async {
+    if (!_ready) return const {};
+    try {
+      return {for (final r in await _plugin.pendingNotificationRequests()) r.id};
+    } catch (e) {
+      return const {};
+    }
+  }
+
   Future<void> show(int id, String title, String body, {String? payload}) async {
     if (!_ready) return;
     try {
       await _plugin.show(id: id, title: title, body: body, notificationDetails: const NotificationDetails(android: _channel), payload: payload);
-    } catch (e) {
-      debugPrint('Could not show notification: $e');
+    } catch (e, st) {
+      _log('show failed', e, st);
     }
   }
 
-  Future<void> schedule(int id, DateTime at, String title, String body, {String? payload}) async {
+  Future<void> schedule(int id, DateTime at, String title, String body, {String? payload, bool reminder = false}) async {
     if (!_ready || at.isBefore(DateTime.now())) return;
+    final details = NotificationDetails(android: reminder ? _reminders : _channel);
     try {
       await _plugin.zonedSchedule(
         id: id,
         title: title,
         body: body,
         scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
-        notificationDetails: const NotificationDetails(android: _channel),
+        notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         payload: payload,
       );
@@ -97,12 +173,12 @@ class Notifications {
           title: title,
           body: body,
           scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
-          notificationDetails: const NotificationDetails(android: _channel),
+          notificationDetails: details,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           payload: payload,
         );
-      } catch (e2) {
-        debugPrint('Could not schedule notification: $e2');
+      } catch (e2, st) {
+        _log('schedule failed ($e)', e2, st);
       }
     }
   }

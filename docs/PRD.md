@@ -42,6 +42,12 @@ Worked out **on the device** with plain rules (no AI service, no network), from 
 - If tomorrow is a rest day, suggestions show but nothing is ticked.
 - **Wrap up** applies the ticks: existing tasks move to tomorrow (time block kept), new ones (habits, follow-ups) are created for tomorrow. The button says how many: "Wrap up · plan 3 for tomorrow".
 
+### 2.2 Task reminders
+- A task with a **start time** gets one notification, the reminder lead time before it starts (default 5 min): "Write report in 5 min · 10:00–10:30". Inside the lead window, or with a lead of 0, it comes at the start: "Time for Write report".
+- Tasks without a time, done tasks and tasks more than 7 days away get none. Editing the time moves the reminder; deleting or finishing the task removes it. Tasks from Wi-Fi sync are reminded on every device.
+- Tapping it opens the task. Reminders come on their own channel ("Task reminders"), so they can be silenced apart from focus.
+- They fire from the OS alarm, so they arrive with Prody closed. **Me → Notifications** shows "On · Test", "Off · Fix" or "May be late · Fix" (exact alarms or battery saving in the way); tapping fixes the first problem, or sends a test now plus one scheduled 30 s later.
+
 ## 3. Focus sessions
 
 ### 3.1 Starting
@@ -59,7 +65,7 @@ Worked out **on the device** with plain rules (no AI service, no network), from 
   - The island has **no Pause button** (a one-tap pause would skip all of this); it keeps "Break 5 min", and "Resume" while paused.
   - No points are taken and Flux never shrinks; the cost is friction and honesty, not a penalty. The pause count is kept with the session.
 - A paused session **unblocks apps** until the user resumes and shows how long it has been paused ("Paused 3:12 · Flux is waiting"). If Prody is closed while paused, blocking returns after 3 hours at the latest.
-- **Breaks** (C4): the user picks the length (default 5 min). Apps are **unblocked during a break** and blocked again when it ends, even if Prody is closed. "End break early" returns to focus.
+- **Breaks** (C4): the user picks the length (default 5 min). Apps are **unblocked during a break** and blocked again when it ends, even if Prody is closed. "End break early" returns to focus. When a break runs out, a **"Break's over"** notification comes, and time's up is scheduled again for the new end.
 
 ### 3.3 Ending
 - At planned end the app **always notifies** (C5): "Wrap up" or "Keep going".

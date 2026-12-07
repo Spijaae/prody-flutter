@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
@@ -126,10 +127,29 @@ class BlockerBridge(private val ctx: Context, messenger: BinaryMessenger) : Meth
                             }
                         }
                         "battery" -> openSettings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        // The system's own "Let Prody run in the background?" dialog.
+                        "batteryAsk" -> openSettings(
+                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            Uri.parse("package:${ctx.packageName}"),
+                        )
+                        "notifications" -> {
+                            val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            try {
+                                ctx.startActivity(i)
+                            } catch (e: Exception) {
+                                openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+                            }
+                        }
                         "appInfo" -> openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
                         else -> openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                     }
                     result.success(null)
+                }
+                "ignoringBattery" -> {
+                    val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+                    result.success(pm.isIgnoringBatteryOptimizations(ctx.packageName))
                 }
                 "crashLog" -> result.success(CrashLog.read(ctx))
                 "clearCrashLog" -> {

@@ -39,6 +39,9 @@ final _blockerStatusProvider = FutureProvider.autoDispose<BlockerStatus>((ref) a
   }
 });
 
+/// Refreshed when the app comes back to the front (app.dart), e.g. after a trip to system settings.
+final notificationHealthProvider = FutureProvider.autoDispose<NotificationHealth>((ref) => Notifications.instance.health());
+
 final _crashLogProvider = FutureProvider.autoDispose<String?>((ref) async {
   if (kIsWeb || !Platform.isAndroid) return null;
   return AndroidBlocker.crashLog();
@@ -152,16 +155,14 @@ class MeScreen extends ConsumerWidget {
               ),
               SettingRow(
                 icon: PIcons.bell,
-                label: 'Heads-up',
-                value: settings.reminderLeadMin == 0 ? 'At start' : '${settings.reminderLeadMin} min before',
-                onTap: () async {
-                  final v = await _pick(
-                      context, 'Heads-up', const [0, 5, 10, 15], (m) => m == 0 ? 'At start' : '$m min before', settings.reminderLeadMin);
-                  if (v != null) {
-                    await upd((s) => s.copyWith(reminderLeadMin: v));
-                    await ref.read(scheduleServiceProvider).sync();
-                  }
+                label: 'Notifications',
+                value: switch (ref.watch(notificationHealthProvider).value) {
+                  null => null,
+                  NotificationHealth(allowed: false) => 'Off · Fix',
+                  NotificationHealth(allGood: false) => 'May be late · Fix',
+                  _ => 'On · Test',
                 },
+                onTap: () => _fixOrTestNotifications(context, ref),
               ),
               SettingRow(
                 icon: PIcons.shield,
@@ -298,6 +299,35 @@ class MeScreen extends ConsumerWidget {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Crash log copied. Paste it in a message to share it.')));
     }
+  }
+
+  /// Fixes the first thing that stops notifications arriving on time; when all is well, sends a test.
+  Future<void> _fixOrTestNotifications(BuildContext context, WidgetRef ref) async {
+    void say(String text) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
+
+    final n = Notifications.instance;
+    var h = await n.health();
+    if (!h.allowed) {
+      await n.requestPermission();
+      h = await n.health();
+      if (!h.allowed) {
+        await n.openSettings();
+        say('Turn on notifications for Prody, then come back.');
+      }
+    } else if (!h.exactAlarms) {
+      await AndroidBlocker.openSetting('exactAlarm');
+      say('Allow alarms and reminders, so reminders arrive on the minute.');
+    } else if (!h.backgroundOk) {
+      await AndroidBlocker.openSetting('batteryAsk');
+      say('Allow it, so reminders still arrive when Prody is closed.');
+    } else {
+      await n.sendTest();
+      say('Sent one now. Lock your phone: a scheduled one arrives in 30 seconds.');
+    }
+    ref.invalidate(notificationHealthProvider);
+    await ref.read(setupCheckerProvider).check();
   }
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {

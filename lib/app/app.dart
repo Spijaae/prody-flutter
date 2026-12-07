@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
+import '../features/me/me_screen.dart' show notificationHealthProvider;
 import '../features/schedules/schedule_service.dart';
 import '../features/session/session_controller.dart';
+import '../features/tasks/task_reminder_service.dart';
 import '../platform/app_blocker.dart';
 import '../platform/notifications.dart';
 import '../sync/sync_controller.dart';
@@ -30,6 +32,7 @@ class _ProdyAppState extends ConsumerState<ProdyApp> with WidgetsBindingObserver
       if (!mounted) return;
       if (ref.read(sessionProvider) != null) ref.read(routerProvider).go('/session');
       unawaited(ref.read(scheduleServiceProvider).sync());
+      ref.read(taskReminderServiceProvider); // keeps task reminders in step with the task list
       ref.read(syncProvider); // starts Wi-Fi sync if a device is paired
       _onNotificationTap();
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
@@ -50,6 +53,8 @@ class _ProdyAppState extends ConsumerState<ProdyApp> with WidgetsBindingObserver
     if (state == AppLifecycleState.resumed) {
       unawaited(ref.read(sessionProvider.notifier).applyIslandActions());
       unawaited(ref.read(scheduleServiceProvider).sync());
+      unawaited(ref.read(taskReminderServiceProvider).sync());
+      ref.invalidate(notificationHealthProvider); // back from system settings
       unawaited(ref.read(scheduleServiceProvider).autoStartDue(context));
       unawaited(ref.read(syncProvider.notifier).syncAll(quiet: true));
     }
@@ -68,6 +73,8 @@ class _ProdyAppState extends ConsumerState<ProdyApp> with WidgetsBindingObserver
     final router = ref.read(routerProvider);
     if (p == 'session' && ref.read(sessionProvider) != null) {
       router.go('/session');
+    } else if (p.startsWith('task:')) {
+      router.push('/tasks/${p.substring(5)}');
     } else if (p.startsWith('schedule:')) {
       unawaited(ref.read(scheduleServiceProvider).startFromNotification(p.substring(9)));
     }
