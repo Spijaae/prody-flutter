@@ -38,6 +38,12 @@ jobs:
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter build windows --release
+      - name: Add the Visual C++ runtime, so prody.exe starts on a PC without it
+        shell: pwsh
+        run: |
+          foreach ($f in 'msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll') {
+            Copy-Item "$env:WINDIR\System32\$f" build/windows/x64/runner/Release/
+          }
       - name: Zip the app folder
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath prody-windows.zip
