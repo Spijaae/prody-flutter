@@ -17,6 +17,7 @@ import 'package:prody/app/router.dart';
 import 'package:prody/core/rules/session_machine.dart';
 import 'package:prody/data/db.dart';
 import 'package:prody/data/providers.dart';
+import 'package:prody/sync/sync_controller.dart';
 import 'package:prody/data/settings_repo.dart';
 import 'package:prody/features/session/session_controller.dart';
 
@@ -197,6 +198,7 @@ void main() {
       await shot('e2_insights', '/insights');
       await shot('e3_me', '/me');
       await shot('f1_sync', '/sync');
+      await shot('f1b_sync_qr', '/sync', before: () => c.read(syncProvider.notifier).showCode());
       await shot('f2_meetings', '/meetings');
       final meetingId = (await t.runAsync(() => c.read(meetingsRepoProvider).watchAll().first))!.first.id;
       await shot('f3_meeting', '/meetings/$meetingId');

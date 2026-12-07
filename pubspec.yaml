@@ -7,6 +7,8 @@ environment:
   sdk: ">=3.4.0 <4.0.0"
 
 dependencies:
+  archive: ^4.7.1
+  camera: ^0.12.2
   crypto: ^3.0.8
   cryptography: ^2.9.0
   drift: ^2.35.4
@@ -19,12 +21,15 @@ dependencies:
   flutter_riverpod: ^3.5.0
   flutter_svg: ^2.5.1
   go_router: ^18.1.5
+  http: ^1.6.0
   intl: ^0.20.3
   path_provider: ^2.1.6
+  qr_flutter: ^4.1.0
   timezone: ^0.11.2
   uuid: ^4.6.0
   win32: ^6.4.0
   window_manager: ^0.5.1
+  zxing2: ^0.2.4
 
 dev_dependencies:
   flutter_test:
@@ -66,3 +71,4 @@ flutter:
     - assets/flux/
     - assets/icons/
     - assets/sky/
+    - assets/web_bundle/

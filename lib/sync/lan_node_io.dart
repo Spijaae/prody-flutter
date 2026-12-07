@@ -5,18 +5,29 @@ import 'dart:typed_data';
 
 import '../data/db.dart';
 import 'lan_node.dart';
+import 'sync_client.dart';
 import 'sync_crypto.dart';
 import 'sync_prefs.dart';
 import 'sync_store.dart';
+import 'web_bundle.dart';
 
 LanNode createLanNode(AppDb db, String deviceName) => IoLanNode(db, deviceName);
 
 class IoLanNode extends LanNode {
-  IoLanNode(this.db, this.deviceName, {this.discoveryPort = LanNode.discoveryPort, this.preferredPort = LanNode.httpPort})
-      : prefs = SyncPrefs(db);
+  IoLanNode(
+    this.db,
+    this.deviceName, {
+    this.discoveryPort = LanNode.discoveryPort,
+    this.preferredPort = LanNode.httpPort,
+    Future<WebBundle?> Function()? webBundle,
+  })  : prefs = SyncPrefs(db),
+        _loadBundle = webBundle ?? WebBundle.load;
 
   final AppDb db;
   final SyncPrefs prefs;
+  final Future<WebBundle?> Function() _loadBundle;
+  Future<WebBundle?>? _bundle;
+  late final _client = SyncClient(db, _post);
   @override
   final String deviceName;
   final int discoveryPort;
@@ -41,6 +52,10 @@ class IoLanNode extends LanNode {
 
   @override
   bool get supported => true;
+  @override
+  bool get canHost => true;
+  @override
+  Future<bool> servesWebApp() async => (await (_bundle ??= _loadBundle())) != null;
   @override
   bool get running => _server != null;
   @override
@@ -146,6 +161,7 @@ class IoLanNode extends LanNode {
       if (req.method == 'GET' && path == '/hello') {
         return _json(res, 200, {'prody': 1, 'id': _id, 'name': deviceName});
       }
+      if (req.method == 'GET' || req.method == 'HEAD') return await _serveWebApp(req, res);
       if (req.method != 'POST') return _json(res, 404, {'error': 'not found'});
       final body = await _readBody(req);
       if (path == '/pair') return await _servePair(req, res, body);
@@ -156,6 +172,28 @@ class IoLanNode extends LanNode {
         _json(res, 400, {'error': 'bad request'});
       } catch (_) {}
     }
+  }
+
+  /// The web app, for browsers on the same Wi-Fi.
+  Future<void> _serveWebApp(HttpRequest req, HttpResponse res) async {
+    final bundle = await (_bundle ??= _loadBundle());
+    if (bundle == null) {
+      res.statusCode = 404;
+      res.headers.contentType = ContentType.html;
+      res.write('<!doctype html><meta charset="utf-8"><title>Prody</title>'
+          '<p style="font-family:sans-serif">This Prody build doesn\'t include the web app.</p>');
+      return res.close();
+    }
+    final path = '/${req.uri.pathSegments.join('/')}';
+    final f = bundle.file(path);
+    if (f == null) return _json(res, 404, {'error': 'not found'});
+    res.headers
+      ..set(HttpHeaders.contentTypeHeader, f.type)
+      ..set(HttpHeaders.cacheControlHeader, f.fresh ? 'no-cache' : 'max-age=3600')
+      ..set('x-content-type-options', 'nosniff');
+    res.contentLength = f.bytes.length;
+    if (req.method == 'GET') res.add(f.bytes);
+    await res.close();
   }
 
   Future<void> _servePair(HttpRequest req, HttpResponse res, String body) async {
@@ -231,62 +269,13 @@ class IoLanNode extends LanNode {
   @override
   Future<SyncPeer> pair(String host, int port, String code) async {
     await start();
-    final nonce = base64.encode(SyncCrypto.randomBytes(16));
-    final key = SyncCrypto.pairingKey(code.trim(), nonce);
-    final (status, body) = await _post(host, port, '/pair', jsonEncode({
-      'id': _id,
-      'name': deviceName,
-      'nonce': nonce,
-      'port': _server?.port,
-      'proof': SyncCrypto.proof(key, _id!),
-    }));
-    if (status == 403) {
-      final err = (jsonDecode(body) as Map)['error'];
-      throw SyncException(err == 'no-code'
-          ? 'That device isn\'t showing a code. Open Sync there and tap "Show a code".'
-          : 'That code doesn\'t match. Check the code on the other device.');
-    }
-    if (status != 200) throw const SyncException('Pairing failed. Try again.');
-    final m = jsonDecode(body) as Map<String, Object?>;
-    final secret = await SyncCrypto.open(key, m['box']! as String);
-    final peer = SyncPeer(id: m['id']! as String, name: m['name']! as String, secret: secret, host: host, port: port);
-    await prefs.savePeer(peer);
-    return peer;
+    return _client.pair(myName: deviceName, myPort: _server?.port, host: host, port: port, code: code);
   }
 
   @override
   Future<SyncResult> sync(SyncPeer peer, {required String host, required int port}) async {
     await start();
-    var p = peer;
-    var sent = 0, received = 0;
-    for (var round = 0; round < 10; round++) {
-      final local = await SyncStore.changesSince(db, p.sentUpTo, limit: 100000);
-      final payload = await SyncCrypto.seal(
-          p.key, jsonEncode({'since': p.gotUpTo, 'port': _server?.port, 'changes': [for (final c in local) c.toJson()]}));
-      final (status, body) = await _post(host, port, '/sync', payload, id: _id);
-      if (status == 401) throw SyncException('${p.name} doesn\'t know this device any more. Pair again.');
-      if (status != 200) throw SyncException('Couldn\'t sync with ${p.name}. Try again.');
-      final String plain;
-      try {
-        plain = await SyncCrypto.open(p.key, body);
-      } catch (_) {
-        throw SyncException('${p.name} answered with the wrong key. Pair again.');
-      }
-      final theirs = [for (final c in (jsonDecode(plain) as Map)['changes'] as List) RowChange.fromJson((c as Map).cast<String, Object?>())];
-      received += await SyncStore.apply(db, theirs);
-      sent += local.length;
-      p = p.copyWith(
-        sentUpTo: local.isEmpty ? p.sentUpTo : local.map((c) => c.seq).reduce((a, b) => a > b ? a : b),
-        gotUpTo: theirs.isEmpty ? p.gotUpTo : theirs.map((c) => c.seq).reduce((a, b) => a > b ? a : b),
-        host: host,
-        port: port,
-        lastSyncAt: DateTime.now(),
-      );
-      await prefs.savePeer(p);
-      // Done when nothing new is left on our side (theirs came complete in one answer).
-      if ((await SyncStore.changesSince(db, p.sentUpTo, limit: 1)).isEmpty) break;
-    }
-    return SyncResult(sent: sent, received: received);
+    return _client.sync(peer, myPort: _server?.port, host: host, port: port);
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────

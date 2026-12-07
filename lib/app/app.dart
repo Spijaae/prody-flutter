@@ -34,6 +34,8 @@ class _ProdyAppState extends ConsumerState<ProdyApp> with WidgetsBindingObserver
       unawaited(ref.read(scheduleServiceProvider).sync());
       ref.read(taskReminderServiceProvider); // keeps task reminders in step with the task list
       ref.read(syncProvider); // starts Wi-Fi sync if a device is paired
+      // A browser opened from a pairing QR shows Sync, where pairing happens on its own.
+      if (kIsWeb && Uri.base.queryParameters.containsKey('pair')) ref.read(routerProvider).go('/sync');
       _onNotificationTap();
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
         unawaited(AndroidBlocker.listenForRoutes(_openNativeRoute));

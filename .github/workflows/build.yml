@@ -1,5 +1,6 @@
-# Free on GitHub for this public repo. Every push: checks, then a Windows zip and an
-# Android APK as downloadable artifacts, and the web app on GitHub Pages.
+# Free on GitHub for this public repo. Every push: checks, the web app (on GitHub Pages and
+# zipped into the apps, which serve it to browsers on the home Wi-Fi), then a Windows zip
+# and an Android APK as downloadable artifacts.
 # A tag like v1.2 also attaches the zip and APK to a GitHub release.
 name: Build
 
@@ -29,12 +30,14 @@ jobs:
       - run: flutter test
 
   windows:
-    needs: check
+    needs: [check, web]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - uses: actions/download-artifact@v4
+        with: { name: prody-web-bundle, path: assets/web_bundle }
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter build windows --release
@@ -51,7 +54,7 @@ jobs:
         with: { name: prody-windows, path: prody-windows.zip, retention-days: 30 }
 
   android:
-    needs: check
+    needs: [check, web]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,6 +62,8 @@ jobs:
         with: { distribution: temurin, java-version: '21', cache: gradle }
       - uses: subosito/flutter-action@v2
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - uses: actions/download-artifact@v4
+        with: { name: prody-web-bundle, path: assets/web_bundle }
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       # Maven Central sometimes answers 429 to shared runners: wait and try again.
@@ -81,10 +86,14 @@ jobs:
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
-      # --no-web-resources-cdn bundles the renderer, so the app never calls Google's CDN.
-      - run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
+      # Builds with --no-web-resources-cdn (the app never calls Google's CDN) and zips the
+      # result for the apps; they rewrite the base href when they serve it.
+      - run: ./tool/bundle_web.sh
+        env: { BASE_HREF: '/${{ github.event.repository.name }}/' }
       - uses: actions/upload-pages-artifact@v3
         with: { path: build/web }
+      - uses: actions/upload-artifact@v4
+        with: { name: prody-web-bundle, path: assets/web_bundle/prody_web.zip, retention-days: 7 }
 
   pages:
     needs: web

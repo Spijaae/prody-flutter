@@ -28,16 +28,25 @@ class SyncException implements Exception {
 }
 
 /// Sync over the local Wi-Fi (roadmap M10). Devices announce themselves by UDP broadcast,
-/// pair once with a 6-digit code, then exchange changes over HTTP on the LAN, sealed with
-/// the key from pairing. No server, no account, nothing outside the home network.
+/// pair once with a 6-digit code (shown as a QR, see pair_link.dart), then exchange changes
+/// over HTTP on the LAN, sealed with the key from pairing. The apps also serve the web app,
+/// so a browser on the same Wi-Fi can pair and sync with the device it was opened from.
+/// No server, no account, nothing outside the home network.
 abstract class LanNode {
   static const discoveryPort = 47321;
   static const httpPort = 47322;
 
   static LanNode create(AppDb db, {required String deviceName}) => impl.createLanNode(db, deviceName);
 
-  /// False in the browser: a web page can't listen on the network or reach LAN devices.
+  /// Can sync here: the apps always; a browser only when this page was opened from a Prody
+  /// device on the Wi-Fi (pages on the internet can't reach home devices).
   bool get supported;
+
+  /// Can show a code and be called: the apps. A browser only calls the device it came from.
+  bool get canHost;
+
+  /// This device serves the web app to browsers on the Wi-Fi (the build includes it).
+  Future<bool> servesWebApp();
   String get deviceName;
   bool get running;
   int? get port;
@@ -51,7 +60,7 @@ abstract class LanNode {
   List<NearbyDevice> get nearby;
   Stream<List<NearbyDevice>> get nearbyChanges;
 
-  /// Shows a code for 5 minutes; another device types it to pair.
+  /// Shows a code for 5 minutes; another device scans or types it to pair.
   String openPairing();
   void closePairing();
 

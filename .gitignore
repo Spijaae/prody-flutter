@@ -30,3 +30,6 @@ ios/Flutter/ephemeral/
 # Claude Code local settings
 .claude/settings.local.json
 /dist/
+
+# Web app zipped into the Windows/Android builds (tool/bundle_web.sh)
+/assets/web_bundle/prody_web.zip

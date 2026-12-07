@@ -56,6 +56,7 @@ flutter pub get
 dart run build_runner build --delete-conflicting-outputs   # drift code-gen
 flutter analyze
 flutter test
+./tool/bundle_web.sh         # before a release apk/windows build: zips the web app in, so the app serves it on the Wi-Fi
 flutter run -d windows        # fastest dev loop
 flutter run -d <android-id>   # phone via USB debugging
 ```
